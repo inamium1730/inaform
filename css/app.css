@@ -1,0 +1,669 @@
+/*
+ * Inaform アプリケーションレイアウト・固有コンポーネントスタイル
+ * すべて Ina UI のトーン階調・黄金比トークンを使用（シャドウ・ボーダー・アウトライン不使用）
+ */
+
+.app-shell {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background-color: var(--ina-header-bg);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.app-header__inner {
+    max-width: 820px;
+    margin: 0 auto;
+    height: 58px;
+    padding: 0 var(--ina-s-2h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+}
+
+.app-header__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--ina-s-1h);
+    min-width: 0;
+}
+
+.app-header__title {
+    margin: 0;
+    font-size: var(--ina-text-lg);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.app-header__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--ina-s-1);
+    flex-shrink: 0;
+    position: relative;
+}
+
+.user-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ina-s-1);
+    height: 36px;
+    padding: 3px 12px 3px 4px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-tone-1);
+    color: var(--ina-on-primary);
+    font-size: var(--ina-text-xs);
+    font-weight: 700;
+    max-width: 190px;
+}
+
+.user-pill:hover {
+    background-color: var(--ina-tone-2);
+}
+
+.user-pill__avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--ina-radius-pill);
+    object-fit: cover;
+    background-color: var(--ina-tone-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+.user-pill__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 256px;
+    z-index: 60;
+    padding: var(--ina-s-2h);
+    border-radius: var(--ina-radius-lg);
+    background-color: var(--ina-tone-2);
+    --ina-surface-bg: var(--ina-tone-2);
+    --ina-next-tone: var(--ina-tone-3);
+    --ina-item-tone: var(--ina-tone-3);
+    --ina-control-tone: var(--ina-tone-4);
+    animation: ina-popover-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.user-popover > * {
+    animation: ina-fade-in 150ms ease-out 75ms both;
+}
+
+.user-popover.is-closing {
+    pointer-events: none;
+    animation: ina-popover-out 150ms ease-in 55ms forwards;
+}
+
+.user-popover.is-closing > * {
+    animation: ina-fade-out 100ms ease-in 0ms forwards;
+}
+
+@keyframes ina-popover-in {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ina-popover-out {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+}
+
+/* ホームの2タブセグメント */
+.app-tabs-wrap {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    padding: var(--ina-s-2) var(--ina-s-2h) 0;
+}
+
+.app-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ina-s-4);
+    width: 100%;
+}
+
+.app-tab {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ina-s-1);
+    font-size: var(--ina-text-sm);
+    font-weight: 700;
+    color: var(--ina-on-primary-muted);
+}
+
+.app-tab--active,
+.app-tab--active.ina-group-item--interactive:hover {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+/* メイン領域 */
+.app-main {
+    flex: 1;
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: var(--ina-s-3) var(--ina-s-2h) var(--ina-s-5p);
+}
+
+.stack-sm {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ina-s-1);
+}
+
+.stack-md {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ina-s-2h);
+}
+
+.stack-lg {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ina-s-3);
+}
+
+.row-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+}
+
+.row-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ina-s-1);
+}
+
+.section-heading {
+    margin: 0 0 var(--ina-s-1h);
+    font-size: var(--ina-text-xs);
+    font-weight: 700;
+    color: var(--ina-on-primary-muted);
+    letter-spacing: 0.04em;
+    padding-left: var(--ina-s-4);
+}
+
+.page-title {
+    margin: 0;
+    font-size: var(--ina-text-xl);
+    font-weight: 800;
+    line-height: var(--ina-lh-tight);
+}
+
+.muted-text {
+    color: var(--ina-on-primary-muted);
+    font-size: var(--ina-text-xs);
+}
+
+.error-text {
+    color: var(--ina-error-on-surface);
+    font-size: var(--ina-text-xs);
+    font-weight: 600;
+}
+
+.warning-banner {
+    background-color: var(--ina-warning-surface);
+    color: var(--ina-warning-on-surface);
+    border-radius: var(--ina-radius-lg);
+    padding: var(--ina-s-2h);
+    font-size: var(--ina-text-xs);
+    line-height: var(--ina-lh-body);
+}
+
+.error-banner {
+    background-color: var(--ina-error-surface);
+    color: var(--ina-error-on-surface);
+    border-radius: var(--ina-radius-lg);
+    padding: var(--ina-s-2h);
+    font-size: var(--ina-text-xs);
+    line-height: var(--ina-lh-body);
+}
+
+/* ログイン画面 */
+.login-hero {
+    max-width: 460px;
+    margin: var(--ina-s-5) auto 0;
+    text-align: center;
+}
+
+.login-hero__logo {
+    width: 64px;
+    height: 64px;
+    border-radius: var(--ina-radius-lg);
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: var(--ina-s-2h);
+}
+
+/* ホームのCTAカード */
+.create-cta {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2h);
+    padding: var(--ina-s-3);
+    border-radius: var(--ina-radius-lg);
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+    transition: opacity 140ms ease, transform 120ms ease;
+}
+
+.create-cta:hover {
+    opacity: 0.92;
+}
+
+.create-cta:active {
+    transform: scale(0.99);
+}
+
+.create-cta__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-on-secondary);
+    color: var(--ina-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* フォーム一覧アイテム */
+.form-list-item {
+    padding: var(--ina-s-2h) var(--ina-s-3);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+}
+
+.form-list-item__main {
+    min-width: 0;
+    flex: 1;
+}
+
+.form-list-item__title {
+    margin: 0;
+    font-size: var(--ina-text-md);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.form-list-item__meta {
+    margin-top: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ina-s-1);
+    font-size: var(--ina-text-xs);
+    color: var(--ina-on-primary-muted);
+}
+
+/* ビルダー要素カード */
+.field-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-1);
+    margin-bottom: var(--ina-s-2);
+}
+
+.field-option-row {
+    display: flex;
+    align-items: center;
+    gap: var(--ina-s-1);
+}
+
+.setting-row {
+    padding: var(--ina-s-2) var(--ina-s-2h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+}
+
+/* 日付ピッカー（終日日付選択） */
+.date-grid-header {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ina-on-primary-muted);
+    padding-bottom: 4px;
+}
+
+.date-cell {
+    min-height: 52px;
+    padding: 6px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: var(--ina-text-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.date-cell--disabled {
+    opacity: 0.28;
+    pointer-events: none;
+}
+
+.date-cell--holiday {
+    color: var(--ina-error);
+}
+
+.date-cell--selected.date-cell--holiday {
+    color: var(--ina-on-secondary);
+}
+
+.date-cell__sub {
+    font-size: 9px;
+    font-weight: 600;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.8;
+}
+
+/* スケジュールカレンダー（inacalendar 再現：つまみドラッグ + 5倍ズーム24時間定規） */
+.schedule-canvas-wrap {
+    position: relative;
+    overflow-x: clip;
+    padding: 28px 20px 4px;
+    margin: -28px -20px -4px;
+}
+
+.schedule-canvas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ina-s-3);
+    transform-origin: left top;
+}
+
+.schedule-day-cell {
+    position: relative;
+    min-height: 82px;
+    padding: 8px 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    user-select: none;
+    touch-action: pan-y;
+    cursor: pointer;
+}
+
+.schedule-day-cell--disabled {
+    opacity: 0.28;
+    pointer-events: none;
+}
+
+.schedule-day-cell--today-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.schedule-range-bar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 4;
+    pointer-events: none;
+    background-color: var(--ina-secondary);
+    opacity: 0.22;
+}
+
+.schedule-range-bar--cap-left {
+    border-top-left-radius: var(--ina-radius-sm);
+    border-bottom-left-radius: var(--ina-radius-sm);
+}
+
+.schedule-range-bar--cap-right {
+    border-top-right-radius: var(--ina-radius-sm);
+    border-bottom-right-radius: var(--ina-radius-sm);
+}
+
+.schedule-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 12;
+    width: 24px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ew-resize;
+    touch-action: none;
+    padding: 0;
+}
+
+.schedule-handle__bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 100%;
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.schedule-handle__bar--start {
+    border-top-left-radius: var(--ina-radius-xs);
+    border-bottom-left-radius: var(--ina-radius-xs);
+}
+
+.schedule-handle__bar--end {
+    border-top-right-radius: var(--ina-radius-xs);
+    border-bottom-right-radius: var(--ina-radius-xs);
+}
+
+.schedule-handle__grip {
+    width: 2px;
+    height: 18px;
+    border-radius: 2px;
+    background-color: currentColor;
+}
+
+.schedule-handle__pill {
+    position: absolute;
+    top: -24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 3px 7px;
+    border-radius: var(--ina-radius-xs);
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+.schedule-ruler {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.schedule-ruler__labels {
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    bottom: 3px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--ina-on-primary-muted);
+}
+
+.schedule-chip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-1);
+    padding: var(--ina-s-1h) var(--ina-s-2);
+}
+
+/* 集計結果バー（2色トーンのみ） */
+.result-bar-track {
+    width: 100%;
+    height: 10px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-control-tone);
+    overflow: hidden;
+}
+
+.result-bar-fill {
+    height: 100%;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-secondary);
+    transition: width 260ms ease-out;
+}
+
+.avatar-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.member-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px 3px 4px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-control-tone);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.member-chip__avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--ina-radius-pill);
+    object-fit: cover;
+    background-color: var(--ina-tone-4);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* ラジオ・チェックボックス行 */
+.choice-item {
+    display: flex;
+    align-items: center;
+    gap: var(--ina-s-2);
+    padding: var(--ina-s-2) var(--ina-s-2h);
+    text-align: left;
+    width: 100%;
+}
+
+.choice-indicator {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--ina-control-tone);
+    color: var(--ina-on-secondary);
+}
+
+.choice-indicator--radio {
+    border-radius: var(--ina-radius-pill);
+}
+
+.choice-indicator--checkbox {
+    border-radius: 6px;
+}
+
+.ina-group-item--selected .choice-indicator {
+    background-color: var(--ina-on-secondary);
+    color: var(--ina-secondary);
+}
+
+@media (max-width: 600px) {
+    .app-header__inner {
+        padding: 0 var(--ina-s-2);
+    }
+    .app-main {
+        padding: var(--ina-s-2h) var(--ina-s-2) var(--ina-s-5p);
+    }
+    .app-tabs-wrap {
+        padding: var(--ina-s-1h) var(--ina-s-2) 0;
+    }
+    .schedule-day-cell {
+        min-height: 70px;
+        padding: 6px 4px;
+    }
+}

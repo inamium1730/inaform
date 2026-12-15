@@ -1,0 +1,733 @@
+/*
+ * Ina UI Design System
+ * - 配色: プライマリ(背景)・セカンダリ(アクセント)の2色 + 警告・エラーのみ
+ * - 奥行き: シャドウ・アウトライン・ボーダーを完全に排他し、トーンの段階差のみで表現
+ * - 構造: コンテナ(深さ加算あり) と グループ(背景透明・深さ加算なし・外角丸強調) を厳密に分離
+ * - 尺度: 黄金比 φ = 1.618 / √φ = 1.272 をベースにしたスペーシング・角丸・タイポグラフィ
+ */
+
+:root {
+    /* 黄金比スケール (φ = 1.618, √φ = 1.272) */
+    --ina-phi: 1.618;
+    --ina-s-4: 4px;
+    --ina-s-1: 8px;
+    --ina-s-1h: 10.2px;
+    --ina-s-2: 12.9px;
+    --ina-s-2h: 16.5px;
+    --ina-s-3: 20.9px;
+    --ina-s-3h: 26.6px;
+    --ina-s-4p: 33.9px;
+    --ina-s-5: 43.1px;
+    --ina-s-5p: 54.8px;
+
+    /* 黄金比角丸 */
+    --ina-radius-xs: 4px;
+    --ina-radius-sm: 5px;
+    --ina-radius-md: 12.6px;
+    --ina-radius-lg: 20.4px;
+    --ina-radius-xl: 25.9px;
+    --ina-radius-pill: 9999px;
+
+    /* 黄金比タイポグラフィ */
+    --ina-text-xs: 0.786rem;
+    --ina-text-sm: 0.875rem;
+    --ina-text-md: 1rem;
+    --ina-text-lg: 1.272rem;
+    --ina-text-xl: 1.618rem;
+    --ina-text-2xl: 2.058rem;
+    --ina-lh-tight: 1.272;
+    --ina-lh-body: 1.618;
+
+    /* ダークテーマ（デフォルト）: プライマリ黒 / セカンダリ白 */
+    --ina-primary: #09090b;
+    --ina-secondary: #ffffff;
+    --ina-on-primary: #f5f5f7;
+    --ina-on-primary-muted: #9898a2;
+    --ina-on-secondary: #09090b;
+
+    /* ステータスカラー（警告・エラーのみ） */
+    --ina-warning: #f5b942;
+    --ina-warning-surface: rgba(245, 185, 66, 0.16);
+    --ina-warning-on-surface: #fbd37d;
+    --ina-error: #f25c66;
+    --ina-error-surface: rgba(242, 92, 102, 0.16);
+    --ina-error-on-surface: #ff949b;
+
+    /* トーナル階層（Depth 0 -> 4） */
+    --ina-tone-0: #09090b;
+    --ina-tone-1: #141418;
+    --ina-tone-2: #1f1f25;
+    --ina-tone-3: #2a2a32;
+    --ina-tone-4: #363640;
+    --ina-tone-hover: rgba(255, 255, 255, 0.08);
+    --ina-tone-active-soft: rgba(255, 255, 255, 0.14);
+    --ina-scrim: rgba(0, 0, 0, 0.68);
+    --ina-header-bg: rgba(9, 9, 11, 0.86);
+
+    /* すりガラス粒子トースト */
+    --ina-toast-bg: rgba(255, 255, 255, 0.14);
+    --ina-toast-fg: #f5f5f7;
+    --ina-toast-warning-bg: rgba(245, 185, 66, 0.24);
+    --ina-toast-warning-fg: #ffe3a3;
+    --ina-toast-error-bg: rgba(242, 92, 102, 0.24);
+    --ina-toast-error-fg: #ffc4c8;
+
+    /* 現在の表面コンテキスト変数（デフォルトは Depth 0 上） */
+    --ina-surface-bg: var(--ina-tone-0);
+    --ina-next-tone: var(--ina-tone-1);
+    --ina-item-tone: var(--ina-tone-1);
+    --ina-control-tone: var(--ina-tone-2);
+}
+
+[data-theme="light"] {
+    /* ライトテーマ: プライマリ白系 / セカンダリ黒 */
+    --ina-primary: #eaecef;
+    --ina-secondary: #111114;
+    --ina-on-primary: #111114;
+    --ina-on-primary-muted: #5e5e68;
+    --ina-on-secondary: #ffffff;
+
+    --ina-warning: #b56f00;
+    --ina-warning-surface: rgba(181, 111, 0, 0.14);
+    --ina-warning-on-surface: #8a5300;
+    --ina-error: #c82333;
+    --ina-error-surface: rgba(200, 35, 51, 0.13);
+    --ina-error-on-surface: #a31826;
+
+    --ina-tone-0: #eaecef;
+    --ina-tone-1: #ffffff;
+    --ina-tone-2: #f1f2f5;
+    --ina-tone-3: #e3e5ea;
+    --ina-tone-4: #d5d8df;
+    --ina-tone-hover: rgba(17, 17, 20, 0.06);
+    --ina-tone-active-soft: rgba(17, 17, 20, 0.11);
+    --ina-scrim: rgba(17, 17, 20, 0.44);
+    --ina-header-bg: rgba(234, 236, 239, 0.88);
+
+    --ina-toast-bg: rgba(17, 17, 20, 0.78);
+    --ina-toast-fg: #ffffff;
+    --ina-toast-warning-bg: rgba(181, 111, 0, 0.84);
+    --ina-toast-warning-fg: #ffffff;
+    --ina-toast-error-bg: rgba(200, 35, 51, 0.84);
+    --ina-toast-error-fg: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    border: 0;
+    outline: none;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    font-family: "Google Sans Flex", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+    font-size: 15px;
+    line-height: var(--ina-lh-body);
+    background-color: var(--ina-tone-0);
+    color: var(--ina-on-primary);
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    outline: none;
+}
+
+button {
+    cursor: pointer;
+    user-select: none;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* =========================================================
+ * コンテナ（深さを1段階加算し、トーンを自動的に切り替える）
+ * ========================================================= */
+.ina-container {
+    background-color: var(--ina-next-tone);
+    color: var(--ina-on-primary);
+    border-radius: var(--ina-radius-lg);
+    padding: var(--ina-s-2h);
+
+    /* Depth 1 */
+    --ina-surface-bg: var(--ina-tone-1);
+    --ina-next-tone: var(--ina-tone-2);
+    --ina-item-tone: var(--ina-tone-2);
+    --ina-control-tone: var(--ina-tone-3);
+}
+
+.ina-container .ina-container {
+    /* Depth 2 */
+    --ina-surface-bg: var(--ina-tone-2);
+    --ina-next-tone: var(--ina-tone-3);
+    --ina-item-tone: var(--ina-tone-3);
+    --ina-control-tone: var(--ina-tone-4);
+}
+
+.ina-container .ina-container .ina-container {
+    /* Depth 3 */
+    --ina-surface-bg: var(--ina-tone-3);
+    --ina-next-tone: var(--ina-tone-4);
+    --ina-item-tone: var(--ina-tone-4);
+    --ina-control-tone: var(--ina-tone-4);
+}
+
+.ina-container .ina-container .ina-container .ina-container {
+    /* Depth 4 */
+    --ina-surface-bg: var(--ina-tone-4);
+    --ina-next-tone: var(--ina-tone-3);
+    --ina-item-tone: var(--ina-tone-3);
+    --ina-control-tone: var(--ina-tone-2);
+}
+
+.ina-container--compact {
+    padding: var(--ina-s-2);
+}
+
+.ina-container--spacious {
+    padding: var(--ina-s-3);
+}
+
+/* =========================================================
+ * グループ（背景透明・深さ非加算・外周角丸の強調）
+ * ========================================================= */
+.ina-group {
+    background: transparent;
+    padding: 0;
+    display: flex;
+    gap: var(--ina-s-4);
+}
+
+.ina-group--vertical {
+    flex-direction: column;
+}
+
+.ina-group--horizontal {
+    flex-direction: row;
+    flex-wrap: nowrap;
+}
+
+.ina-group--wrap {
+    flex-wrap: wrap;
+}
+
+.ina-group--grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.ina-group-item {
+    background-color: var(--ina-item-tone);
+    color: var(--ina-on-primary);
+    border-radius: var(--ina-radius-sm);
+    transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 120ms ease;
+}
+
+.ina-group-item--interactive:not(.ina-group-item--selected):hover {
+    background-color: var(--ina-control-tone);
+}
+
+.ina-group-item--selected {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.ina-group-item--selected.ina-group-item--interactive:hover {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+    opacity: 0.92;
+}
+
+/* 垂直グループの外角丸 */
+.ina-group--vertical > .ina-group-item:first-child {
+    border-top-left-radius: var(--ina-radius-lg);
+    border-top-right-radius: var(--ina-radius-lg);
+}
+
+.ina-group--vertical > .ina-group-item:last-child {
+    border-bottom-left-radius: var(--ina-radius-lg);
+    border-bottom-right-radius: var(--ina-radius-lg);
+}
+
+/* 水平グループの外角丸 */
+.ina-group--horizontal:not(.ina-group--wrap) > .ina-group-item:first-child {
+    border-top-left-radius: var(--ina-radius-lg);
+    border-bottom-left-radius: var(--ina-radius-lg);
+}
+
+.ina-group--horizontal:not(.ina-group--wrap) > .ina-group-item:last-child {
+    border-top-right-radius: var(--ina-radius-lg);
+    border-bottom-right-radius: var(--ina-radius-lg);
+}
+
+/* 任意グリッド（カレンダーなど）の四隅外角丸クラス */
+.ina-corner-tl {
+    border-top-left-radius: var(--ina-radius-lg);
+}
+.ina-corner-tr {
+    border-top-right-radius: var(--ina-radius-lg);
+}
+.ina-corner-bl {
+    border-bottom-left-radius: var(--ina-radius-lg);
+}
+.ina-corner-br {
+    border-bottom-right-radius: var(--ina-radius-lg);
+}
+
+/* =========================================================
+ * ボタン・コントロール（セカンダリカラー＆トーナル）
+ * ========================================================= */
+.ina-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ina-s-1);
+    min-height: 40px;
+    padding: 0 var(--ina-s-2h);
+    border-radius: var(--ina-radius-pill);
+    font-size: var(--ina-text-sm);
+    font-weight: 600;
+    line-height: 1;
+    transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 120ms ease;
+}
+
+.ina-btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.ina-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.ina-btn--primary {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.ina-btn--primary:hover:not(:disabled) {
+    opacity: 0.88;
+}
+
+.ina-btn--tonal {
+    background-color: var(--ina-control-tone);
+    color: var(--ina-on-primary);
+}
+
+.ina-btn--tonal:hover:not(:disabled) {
+    background-color: var(--ina-tone-active-soft);
+}
+
+.ina-btn--ghost {
+    background-color: transparent;
+    color: var(--ina-on-primary);
+}
+
+.ina-btn--ghost:hover:not(:disabled) {
+    background-color: var(--ina-tone-hover);
+}
+
+.ina-btn--danger {
+    background-color: var(--ina-error-surface);
+    color: var(--ina-error-on-surface);
+}
+
+.ina-btn--danger:hover:not(:disabled) {
+    opacity: 0.85;
+}
+
+.ina-btn--warning {
+    background-color: var(--ina-warning-surface);
+    color: var(--ina-warning-on-surface);
+}
+
+.ina-btn--sm {
+    min-height: 33.9px;
+    padding: 0 var(--ina-s-2);
+    font-size: var(--ina-text-xs);
+}
+
+.ina-btn--lg {
+    min-height: 48px;
+    padding: 0 var(--ina-s-3);
+    font-size: var(--ina-text-md);
+}
+
+.ina-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--ina-radius-pill);
+    background-color: transparent;
+    color: var(--ina-on-primary);
+    flex-shrink: 0;
+    transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.ina-icon-btn:hover:not(:disabled) {
+    background-color: var(--ina-tone-hover);
+}
+
+.ina-icon-btn--tonal {
+    background-color: var(--ina-control-tone);
+}
+
+.ina-icon-btn--sm {
+    width: 32px;
+    height: 32px;
+}
+
+/* =========================================================
+ * フォーム入力・セレクト・トグル
+ * ========================================================= */
+.ina-input,
+.ina-textarea,
+.ina-select {
+    width: 100%;
+    background-color: var(--ina-control-tone);
+    color: var(--ina-on-primary);
+    border-radius: var(--ina-radius-md);
+    padding: var(--ina-s-1h) var(--ina-s-2);
+    font-size: var(--ina-text-sm);
+    line-height: var(--ina-lh-body);
+    transition: background-color 140ms ease;
+}
+
+.ina-input:focus,
+.ina-textarea:focus,
+.ina-select:focus {
+    background-color: var(--ina-tone-4);
+}
+
+[data-theme="light"] .ina-input:focus,
+[data-theme="light"] .ina-textarea:focus,
+[data-theme="light"] .ina-select:focus {
+    background-color: var(--ina-tone-3);
+}
+
+.ina-input::placeholder,
+.ina-textarea::placeholder {
+    color: var(--ina-on-primary-muted);
+}
+
+.ina-textarea {
+    resize: vertical;
+    min-height: 96px;
+}
+
+/* スイッチ */
+.ina-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 46px;
+    height: 26px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-control-tone);
+    padding: 3px;
+    flex-shrink: 0;
+    transition: background-color 160ms ease;
+}
+
+.ina-switch__thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--ina-radius-pill);
+    background-color: var(--ina-on-primary-muted);
+    transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.ina-switch[aria-checked="true"] {
+    background-color: var(--ina-secondary);
+}
+
+.ina-switch[aria-checked="true"] .ina-switch__thumb {
+    transform: translateX(20px);
+    background-color: var(--ina-on-secondary);
+}
+
+/* バッジ・チップ */
+.ina-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ina-s-4);
+    padding: 3px 10px;
+    border-radius: var(--ina-radius-pill);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    background-color: var(--ina-control-tone);
+    color: var(--ina-on-primary-muted);
+}
+
+.ina-badge--accent {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.ina-badge--warning {
+    background-color: var(--ina-warning-surface);
+    color: var(--ina-warning-on-surface);
+}
+
+.ina-badge--error {
+    background-color: var(--ina-error-surface);
+    color: var(--ina-error-on-surface);
+}
+
+/* =========================================================
+ * すりガラス粒子トースト通知（画面下部）
+ * ========================================================= */
+#toast-root {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ina-s-1);
+    padding: 0 var(--ina-s-2h);
+    pointer-events: none;
+}
+
+.ina-toast {
+    position: relative;
+    overflow: hidden;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: var(--ina-s-1h);
+    width: 100%;
+    max-width: 390px;
+    padding: var(--ina-s-2) var(--ina-s-2h);
+    border-radius: var(--ina-radius-lg);
+    background-color: var(--ina-toast-bg);
+    color: var(--ina-toast-fg);
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    font-size: var(--ina-text-xs);
+    font-weight: 600;
+    line-height: var(--ina-lh-tight);
+    touch-action: pan-y;
+    user-select: none;
+    animation: ina-toast-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ina-toast::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.24;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.9'/%3E%3C/svg%3E");
+    background-size: 96px 96px;
+}
+
+.ina-toast--warning {
+    background-color: var(--ina-toast-warning-bg);
+    color: var(--ina-toast-warning-fg);
+}
+
+.ina-toast--error {
+    background-color: var(--ina-toast-error-bg);
+    color: var(--ina-toast-error-fg);
+}
+
+.ina-toast__icon,
+.ina-toast__text {
+    position: relative;
+    z-index: 1;
+}
+
+.ina-toast__icon {
+    flex-shrink: 0;
+    display: inline-flex;
+}
+
+.ina-toast__text {
+    flex: 1;
+    min-width: 0;
+}
+
+@keyframes ina-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* =========================================================
+ * モーダル（トーナル背景・シャドウ/ボーダーなし）
+ * ========================================================= */
+#modal-root {
+    position: relative;
+    z-index: 80;
+}
+
+.ina-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: var(--ina-scrim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--ina-s-2h);
+    animation: ina-fade-in 180ms ease-out both;
+}
+
+.ina-modal-backdrop.is-closing {
+    pointer-events: none;
+    animation: ina-fade-out 150ms ease-in 60ms forwards;
+}
+
+.ina-modal-panel {
+    width: 100%;
+    max-width: 680px;
+    max-height: min(88dvh, 780px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--ina-radius-xl);
+    background-color: var(--ina-tone-1);
+    color: var(--ina-on-primary);
+    /* モーダル内は Depth 1 相当 */
+    --ina-surface-bg: var(--ina-tone-1);
+    --ina-next-tone: var(--ina-tone-2);
+    --ina-item-tone: var(--ina-tone-2);
+    --ina-control-tone: var(--ina-tone-3);
+    transform-origin: center center;
+    animation: ina-modal-scale-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ina-modal-backdrop.is-closing .ina-modal-panel {
+    animation: ina-modal-scale-out 150ms ease-in 60ms forwards;
+}
+
+.ina-modal-panel--narrow {
+    max-width: 440px;
+}
+
+.ina-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+    padding: var(--ina-s-2h) var(--ina-s-3) var(--ina-s-1h);
+}
+
+.ina-modal-title {
+    margin: 0;
+    font-size: var(--ina-text-md);
+    font-weight: 700;
+}
+
+.ina-modal-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--ina-s-2h) var(--ina-s-3);
+}
+
+.ina-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ina-s-1);
+    padding: var(--ina-s-1h) var(--ina-s-3) var(--ina-s-2h);
+}
+
+.ina-modal-header > *,
+.ina-modal-body > *,
+.ina-modal-footer > * {
+    animation: ina-fade-in 160ms ease-out 75ms both;
+}
+
+.ina-modal-backdrop.is-closing .ina-modal-header > *,
+.ina-modal-backdrop.is-closing .ina-modal-body > *,
+.ina-modal-backdrop.is-closing .ina-modal-footer > * {
+    animation: ina-fade-out 100ms ease-in 0ms forwards;
+}
+
+@keyframes ina-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes ina-fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes ina-modal-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes ina-modal-scale-out {
+    from {
+        opacity: 1;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+/* スクロールバー */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ina-tone-3) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+    background-color: var(--ina-tone-3);
+    border-radius: var(--ina-radius-pill);
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
