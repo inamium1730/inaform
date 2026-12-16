@@ -242,7 +242,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                 el("input", {
                     type: "text",
                     className: "ina-input",
-                    placeholder: "補足説明（任意）",
+                    placeholder: "補足説明",
                     maxLength: MAX_FIELD_DESCRIPTION_LENGTH,
                     value: field.description ?? "",
                     onInput: (event) => {
@@ -301,7 +301,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                         el(
                             "div",
                             {},
-                            el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "期間 開始日（任意）"),
+                            el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "期間 開始日"),
                             el("input", {
                                 type: "date",
                                 className: "ina-input",
@@ -315,7 +315,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                         el(
                             "div",
                             {},
-                            el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "期間 終了日（任意）"),
+                            el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "期間 終了日"),
                             el("input", {
                                 type: "date",
                                 className: "ina-input",
@@ -418,7 +418,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                             el(
                                 "div",
                                 {},
-                                el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "最小選択数（任意）"),
+                                el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "最小選択数"),
                                 el("input", {
                                     type: "number",
                                     min: "0",
@@ -434,7 +434,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                             el(
                                 "div",
                                 {},
-                                el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "最大選択数（任意）"),
+                                el("div", { className: "muted-text", style: { marginBottom: "4px" } }, "最大選択数"),
                                 el("input", {
                                     type: "number",
                                     min: "1",
@@ -578,7 +578,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
             el(
                 "div",
                 { className: "stack-sm" },
-                el("label", { style: { fontSize: "var(--ina-text-xs)", fontWeight: "700" } }, "説明文・補足（任意）"),
+                el("label", { style: { fontSize: "var(--ina-text-xs)", fontWeight: "700" } }, "説明文・補足"),
                 el("textarea", {
                     className: "ina-textarea",
                     placeholder: "回答者への案内や注意事項を記載できます",
@@ -596,17 +596,9 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                 el(
                     "div",
                     { className: "row-between" },
-                    el("span", { style: { fontSize: "var(--ina-text-xs)", fontWeight: "700" } }, "有効期限（必須・最大30日）"),
-                    el("span", { className: "muted-text" }, "既定: 7日間"),
+                    el("span", { style: { fontSize: "var(--ina-text-xs)", fontWeight: "700" } }, "有効期限"),
                 ),
                 expiryChips,
-                el(
-                    "div",
-                    { className: "row-wrap" },
-                    el("span", { className: "muted-text" }, "任意日数（1〜30日）:"),
-                    expiryCustomInput,
-                    el("span", { className: "muted-text" }, "日間"),
-                ),
             ),
         ),
     );
@@ -659,23 +651,11 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                 el(
                     "div",
                     {},
-                    el("div", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "700" } }, "回答の重複制限"),
-                    el("div", { className: "muted-text" }, "1つの Discord アカウントにつき1回答まで"),
-                ),
-                el("span", { className: "ina-badge ina-badge--accent" }, "固定 ON"),
-            ),
-            el(
-                "div",
-                { className: "row-between" },
-                el(
-                    "div",
-                    {},
-                    el("div", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "700" } }, "回答の編集許可"),
-                    el("div", { className: "muted-text" }, "期限内であれば回答者本人が後から再編集・上書きできます"),
+                    el("div", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "700" } }, "回答の編集を許可する"),
                 ),
                 createSwitch({
                     checked: draft.allowEdit !== false,
-                    label: "回答の編集許可",
+                    label: "回答の編集を許可する",
                     onChange: (next) => {
                         draft.allowEdit = next;
                         scheduleAutosave();
