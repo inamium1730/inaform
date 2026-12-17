@@ -12,16 +12,46 @@ import { createIcon } from "../ui/icons.js";
 const KIND_LABELS = {
     draft: "一時保存",
     published: "公開中",
-    answered: "回答・閲覧",
     expired: "期限切れ",
 };
 
+const TEMPLATE_ITEMS = [
+    {
+        id: "blank",
+        title: "空白のフォーム",
+        description: "一から自由に質問を組み立てます",
+        icon: "plus",
+        accent: false,
+    },
+    {
+        id: "attendance",
+        title: "出欠確認",
+        description: "参加可否と連絡事項をまとめて確認",
+        icon: "checkbox",
+        accent: false,
+    },
+    {
+        id: "schedule",
+        title: "スケジュール確認",
+        description: "カレンダーと時間範囲で予定を調整",
+        icon: "clock",
+        accent: false,
+    },
+    {
+        id: "date_poll",
+        title: "日程アンケート",
+        description: "参加できる終日の日付を複数選択",
+        icon: "calendar",
+        accent: false,
+    },
+];
+
 /**
- * ホームタブ（「新しいフォームを作成」「最近使用したフォーム」）を描画する。
+ * ホームタブ（「新しいフォーム」「最近使用したフォーム」）を描画する。
  * 表示前にローカルの存在確認を行い、公開中・回答済みフォームは Supabase 上の存在確認も行う。
  * @param {{
  *   currentUser: object,
- *   onCreateNew: () => void,
+ *   onCreateNew: (templateId: string) => void,
  *   onOpenRecent: (item: object) => void,
  *   onRefresh: () => void
  * }} options
@@ -30,19 +60,46 @@ const KIND_LABELS = {
 export const renderHomeView = ({ currentUser, onCreateNew, onOpenRecent, onRefresh }) => {
     let recents = pruneLocalRecentForms(currentUser.discordId);
 
-    const createCard = el(
-        "button",
-        {
-            type: "button",
-            className: "create-cta",
-            onClick: onCreateNew,
-        },
-        el(
-            "div",
-            {},
-            el("div", { style: { fontSize: "var(--ina-text-lg)", fontWeight: "800" } }, "新しいフォームを作成"),
+    const templateGroup = el(
+        "div",
+        { className: "template-row" },
+        ...TEMPLATE_ITEMS.map((tpl) =>
+            el(
+                "button",
+                {
+                    type: "button",
+                    className: `template-card${tpl.accent ? " template-card--accent" : ""}`,
+                    onClick: () => onCreateNew(tpl.id),
+                },
+                el(
+                    "span",
+                    {
+                        className: "template-card__icon",
+                        style: {
+                            backgroundColor: tpl.accent ? "var(--ina-on-secondary)" : "var(--ina-control-tone)",
+                            color: tpl.accent ? "var(--ina-secondary)" : "var(--ina-on-primary)",
+                        },
+                    },
+                    createIcon(tpl.icon, 18),
+                ),
+                el(
+                    "div",
+                    {},
+                    el("p", { className: "template-card__title" }, tpl.title),
+                    el(
+                        "p",
+                        {
+                            className: "template-card__desc",
+                            style: {
+                                opacity: tpl.accent ? "0.78" : "1",
+                                color: tpl.accent ? "inherit" : "var(--ina-on-primary-muted)",
+                            },
+                        },
+                        tpl.description,
+                    ),
+                ),
+            ),
         ),
-        el("span", { className: "create-cta__icon" }, createIcon("plus", 22)),
     );
 
     const recentSlot = el("div");
@@ -87,19 +144,26 @@ export const renderHomeView = ({ currentUser, onCreateNew, onOpenRecent, onRefre
                         el(
                             "div",
                             { className: "form-list-item__main" },
-                            el("p", { className: "form-list-item__title" }, item.title || "無題のフォーム"),
+                            el(
+                                "div",
+                                { className: "row-wrap", style: { alignItems: "center", gap: "8px", flexWrap: "nowrap" } },
+                                el("p", { className: "form-list-item__title" }, item.title || "無題のフォーム"),
+                                el(
+                                    "span",
+                                    {
+                                        className: `ina-badge${isExpired ? " ina-badge--error" : ""}`,
+                                        style: { flexShrink: "0" },
+                                    },
+                                    statusLabel,
+                                ),
+                            ),
                             el(
                                 "div",
                                 { className: "form-list-item__meta" },
-                                el(
-                                    "span",
-                                    { className: `ina-badge${isExpired ? " ina-badge--error" : ""}` },
-                                    statusLabel,
-                                ),
                                 item.expiresAt && !isExpired
                                     ? el("span", {}, formatRelativeExpiry(item.expiresAt))
                                     : null,
-                                el("span", {}, `最終利用: ${formatDateTimeLabel(item.lastUsedAt)}`),
+                                el("span", {}, formatDateTimeLabel(item.lastUsedAt)),
                             ),
                         ),
                         el(
@@ -123,7 +187,7 @@ export const renderHomeView = ({ currentUser, onCreateNew, onOpenRecent, onRefre
     };
 
     const remoteIds = recents
-        .filter((item) => item.kind === "published" || item.kind === "answered")
+        .filter((item) => item.kind === "published")
         .map((item) => item.id);
 
     if (remoteIds.length > 0 && isSupabaseConfigured()) {
@@ -170,7 +234,12 @@ export const renderHomeView = ({ currentUser, onCreateNew, onOpenRecent, onRefre
     return el(
         "div",
         { className: "stack-lg" },
-        createCard,
+        el(
+            "section",
+            {},
+            el("h2", { className: "section-heading" }, "新しいフォーム"),
+            templateGroup,
+        ),
         el(
             "section",
             {},

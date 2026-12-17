@@ -1,14 +1,23 @@
 import { isSupabaseConfigured } from "./config.js";
 import {
+    createDraftFromTemplate,
     createEmptyDraft,
     getDraftById,
+    getStoredMood,
+    getStoredMotionMode,
     getStoredTheme,
     reconcileExpiredForms,
     recordRecentForm,
     saveDraft,
-    setStoredTheme,
+    setStoredMotionMode,
+    applyAndStoreTheme,
     upsertPublishedForm,
 } from "./lib/local-store.js";
+import {
+    COLOR_THEMES,
+    MOOD_OPTIONS,
+    resolveMoodTone,
+} from "./lib/themes.js";
 import {
     consumePendingAuthQuery,
     fetchMyActiveForms,
@@ -17,7 +26,7 @@ import {
     subscribeAuthChanges,
     syncCurrentUserProfile,
 } from "./lib/supabase.js";
-import { el, mountContent } from "./ui/dom.js";
+import { el, mountContent, showModal } from "./ui/dom.js";
 import { createIcon } from "./ui/icons.js";
 import { showToast } from "./ui/toast.js";
 import { renderAnswerView } from "./views/answer-view.js";
@@ -28,11 +37,13 @@ import { renderLoginView } from "./views/login-view.js";
 import { renderResultsView } from "./views/results-view.js";
 
 const appState = {
+    mood: getStoredMood(),
     theme: getStoredTheme(),
+    motionMode: getStoredMotionMode(),
     isAuthReady: false,
     currentUser: null,
     activeTab: "home", // "home" | "forms"
-    route: { name: "home" }, // home | forms | builder | answer | results | expired-results
+    route: { name: "home" }, // home | forms | answer | results | expired-results
     isPopoverOpen: false,
 };
 
@@ -40,15 +51,17 @@ const appRoot = document.getElementById("app");
 const headerSlot = el("div");
 const tabsSlot = el("div");
 const mainSlot = el("main", { className: "app-main" });
+const rootScreenEl = el("div", { className: "ina-screen" }, el("div", { className: "app-shell" }, headerSlot, tabsSlot, mainSlot));
+const screenStackEl = el("div", { className: "ina-screen-viewport" }, rootScreenEl);
 let shellMounted = false;
 let popoverCloseTimer = null;
+const screenStack = []; // { element: HTMLElement, onBeforeClose?: () => void }
 
 const ensureShellMounted = () => {
     if (!appRoot || shellMounted) {
         return;
     }
-    const shell = el("div", { className: "app-shell" }, headerSlot, tabsSlot, mainSlot);
-    mountContent(appRoot, shell);
+    mountContent(appRoot, screenStackEl);
     shellMounted = true;
 };
 
@@ -111,6 +124,146 @@ const navigate = (route) => {
     renderApp();
 };
 
+const getTopScreenBehind = () => {
+    if (screenStack.length === 0) {
+        return rootScreenEl;
+    }
+    return screenStack[screenStack.length - 1].element;
+};
+
+const popScreen = (onClosed) => {
+    const entry = screenStack.pop();
+    if (!entry) {
+        onClosed?.();
+        return;
+    }
+    const underlyingEl = getTopScreenBehind();
+    underlyingEl.classList.remove("ina-screen--underneath");
+    entry.element.classList.remove("is-active");
+
+    let cleaned = false;
+    const finish = () => {
+        if (cleaned) {
+            return;
+        }
+        cleaned = true;
+        entry.element.remove();
+        onClosed?.();
+    };
+
+    entry.element.addEventListener(
+        "transitionend",
+        (event) => {
+            if (event.target === entry.element) {
+                finish();
+            }
+        },
+        { once: true },
+    );
+    window.setTimeout(finish, 380);
+};
+
+const clearAllOverlayScreens = () => {
+    while (screenStack.length > 0) {
+        const entry = screenStack.pop();
+        entry?.element.remove();
+    }
+    rootScreenEl.classList.remove("ina-screen--underneath");
+};
+
+const pushScreen = ({ title, content, onBack }) => {
+    ensureShellMounted();
+    const underlyingEl = getTopScreenBehind();
+    const zIndex = 50 + screenStack.length;
+
+    const screenHeader = el(
+        "header",
+        { className: "app-header" },
+        el(
+            "div",
+            { className: "app-header__inner" },
+            el(
+                "div",
+                { className: "app-header__brand" },
+                el(
+                    "button",
+                    {
+                        type: "button",
+                        className: "ina-icon-btn ina-btn--ghost",
+                        "aria-label": "戻る",
+                        onClick: () => {
+                            if (onBack) {
+                                onBack();
+                            } else {
+                                popScreen();
+                            }
+                        },
+                    },
+                    createIcon("arrowLeft", 18),
+                ),
+                el("h1", { className: "app-header__title" }, title),
+            ),
+        ),
+    );
+
+    const overlayEl = el(
+        "div",
+        { className: "ina-screen ina-screen--overlay", style: { zIndex: String(zIndex) } },
+        el("div", { className: "app-shell" }, screenHeader, el("main", { className: "app-main" }, content)),
+    );
+
+    screenStack.push({ element: overlayEl });
+    screenStackEl.appendChild(overlayEl);
+
+    void overlayEl.offsetWidth;
+    window.requestAnimationFrame(() => {
+        if (!overlayEl.isConnected) {
+            return;
+        }
+        underlyingEl.classList.add("ina-screen--underneath");
+        overlayEl.classList.add("is-active");
+    });
+};
+
+const openBuilderScreen = (draftId, initialDraftObj = null) => {
+    const user = appState.currentUser;
+    if (!user) {
+        return;
+    }
+    appState.isPopoverOpen = false;
+
+    const draft =
+        initialDraftObj ||
+        (draftId && getDraftById(user.discordId, draftId)) ||
+        createEmptyDraft();
+
+    let builderHandle = null;
+    builderHandle = renderBuilderView({
+        currentUser: user,
+        initialDraft: draft,
+        onPublished: (publishedForm) => {
+            upsertPublishedForm(user.discordId, publishedForm);
+            recordRecentForm(user.discordId, {
+                id: publishedForm.id,
+                title: publishedForm.title,
+                kind: "published",
+                expiresAt: publishedForm.expiresAt,
+            });
+            navigate({ name: "forms" });
+            popScreen(() => {
+                openShareFormModal(publishedForm.id, publishedForm.title);
+            });
+        },
+        onCancel: () => popScreen(() => renderApp()),
+    });
+
+    pushScreen({
+        title: "フォームを作成",
+        content: builderHandle.element,
+        onBack: () => builderHandle?.attemptClose(),
+    });
+};
+
 const syncActiveFormsFromServer = async (user) => {
     if (!user || !isSupabaseConfigured()) {
         return;
@@ -129,10 +282,419 @@ const syncActiveFormsFromServer = async (user) => {
     }
 };
 
+const openSettingsModal = (initialTab = "account") => {
+    const user = appState.currentUser;
+    if (!user) {
+        return;
+    }
+
+    const SETTINGS_SECTIONS = [
+        {
+            heading: "情報",
+            tabs: [{ id: "account", label: "アカウント" }],
+        },
+        {
+            heading: "体験",
+            tabs: [
+                { id: "theme", label: "テーマ" },
+                { id: "accessibility", label: "アクセシビリティ" },
+            ],
+        },
+    ];
+
+    const MOTION_OPTIONS = [
+        {
+            value: "default",
+            label: "デフォルト",
+            description: "システムの設定を参照します",
+        },
+        {
+            value: "full",
+            label: "フル",
+            description: "すべてのアニメーションが再生されます",
+        },
+        {
+            value: "minimal",
+            label: "最小",
+            description: "再生されるアニメーションが少なくなります",
+        },
+        {
+            value: "off",
+            label: "オフ",
+            description: "アニメーションが完全に無効になります",
+        },
+    ];
+
+    const buildSettingsPanel = (tabId, onLocalRerender) => {
+        if (tabId === "account") {
+            const avatar = user.avatarUrl
+                ? el("img", {
+                    src: user.avatarUrl,
+                    alt: user.displayName,
+                    className: "user-pill__avatar",
+                    style: { width: "44px", height: "44px" },
+                })
+                : el(
+                    "span",
+                    { className: "user-pill__avatar", style: { width: "44px", height: "44px", fontSize: "15px" } },
+                    user.displayName.slice(0, 1),
+                );
+
+            return el(
+                "div",
+                { className: "ina-container stack-md" },
+                el(
+                    "div",
+                    { className: "row-wrap" },
+                    avatar,
+                    el(
+                        "div",
+                        { style: { minWidth: "0", flex: "1" } },
+                        el(
+                            "div",
+                            { style: { fontWeight: "700", fontSize: "var(--ina-text-md)", overflow: "hidden", textOverflow: "ellipsis" } },
+                            user.displayName,
+                        ),
+                        el("div", { className: "muted-text" }, "Discord アカウント"),
+                    ),
+                ),
+                el(
+                    "button",
+                    {
+                        type: "button",
+                        className: "ina-btn ina-btn--tonal",
+                        style: { width: "100%" },
+                        onClick: async () => {
+                            try {
+                                await signOut();
+                                appState.currentUser = null;
+                                clearAllOverlayScreens();
+                                showToast("ログアウトしました。");
+                                renderApp();
+                            } catch (err) {
+                                showToast(err instanceof Error ? err.message : "ログアウトに失敗しました。", "error");
+                            }
+                        },
+                    },
+                    createIcon("logOut", 16),
+                    el("span", {}, "ログアウト"),
+                ),
+            );
+        }
+
+        if (tabId === "theme") {
+            const resolvedMood = resolveMoodTone(appState.mood);
+
+            const createMoodCard = (moodOpt) => {
+                const isSelected = appState.mood === moodOpt.id;
+                return el(
+                    "button",
+                    {
+                        type: "button",
+                        "aria-pressed": isSelected ? "true" : "false",
+                        className: `theme-card${isSelected ? " theme-card--selected" : ""}`,
+                        onClick: () => {
+                            appState.mood = moodOpt.id;
+                            applyAndStoreTheme(appState.mood, appState.theme);
+                            onLocalRerender();
+                        },
+                    },
+                    el(
+                        "span",
+                        {
+                            style: {
+                                width: "44px",
+                                height: "44px",
+                                borderRadius: "var(--ina-radius-pill)",
+                                backgroundColor: isSelected ? "var(--ina-on-secondary)" : "var(--ina-control-tone)",
+                                color: isSelected ? "var(--ina-secondary)" : "var(--ina-on-primary)",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                flexShrink: "0",
+                            },
+                        },
+                        createIcon(moodOpt.icon, 20),
+                    ),
+                    el("span", { className: "theme-card__name" }, moodOpt.name),
+                );
+            };
+
+            const createColorThemeCard = (themeItem) => {
+                const isSelected = appState.theme === themeItem.id;
+                const variant = resolvedMood === "light" ? themeItem.light : themeItem.dark;
+                return el(
+                    "button",
+                    {
+                        type: "button",
+                        "aria-pressed": isSelected ? "true" : "false",
+                        className: `theme-card${isSelected ? " theme-card--selected" : ""}`,
+                        onClick: () => {
+                            appState.theme = themeItem.id;
+                            applyAndStoreTheme(appState.mood, appState.theme);
+                            onLocalRerender();
+                        },
+                    },
+                    el(
+                        "span",
+                        { className: "theme-swatch", "aria-hidden": "true" },
+                        el("span", { style: { backgroundColor: variant.primary } }),
+                        el("span", { style: { backgroundColor: variant.secondary } }),
+                    ),
+                    el("span", { className: "theme-card__name" }, variant.name),
+                );
+            };
+
+            return el(
+                "div",
+                { className: "stack-md" },
+                el(
+                    "section",
+                    {},
+                    el("h3", { className: "section-heading" }, "ムード"),
+                    el(
+                        "div",
+                        { className: "ina-container" },
+                        el("div", { className: "theme-grid" }, ...MOOD_OPTIONS.map(createMoodCard)),
+                    ),
+                ),
+                el(
+                    "section",
+                    {},
+                    el("h3", { className: "section-heading" }, "テーマ"),
+                    el(
+                        "div",
+                        { className: "ina-container" },
+                        el("div", { className: "theme-grid" }, ...COLOR_THEMES.map(createColorThemeCard)),
+                    ),
+                ),
+            );
+        }
+
+        const currentOpt = MOTION_OPTIONS.find((o) => o.value === appState.motionMode) ?? MOTION_OPTIONS[0];
+        let isDropdownOpen = false;
+        let dropdownCloseTimer = null;
+        const descEl = el("p", { className: "muted-text", style: { margin: "2px 0 0" } }, currentOpt.description);
+        const triggerLabel = el("span", {}, currentOpt.label);
+        const menuSlot = el("div");
+
+        const closeDropdownAnimated = () => {
+            if (!isDropdownOpen || dropdownCloseTimer !== null) {
+                return;
+            }
+            const menuNode = menuSlot.querySelector(".ina-dropdown__menu");
+            dropdownWrap.classList.remove("is-open");
+            triggerBtn.setAttribute("aria-expanded", "false");
+            if (!menuNode) {
+                isDropdownOpen = false;
+                mountContent(menuSlot);
+                return;
+            }
+            menuNode.classList.add("is-closing");
+            dropdownCloseTimer = window.setTimeout(() => {
+                dropdownCloseTimer = null;
+                isDropdownOpen = false;
+                mountContent(menuSlot);
+            }, 210);
+        };
+
+        const renderMenu = () => {
+            dropdownWrap.classList.toggle("is-open", isDropdownOpen);
+            triggerBtn.setAttribute("aria-expanded", isDropdownOpen ? "true" : "false");
+            const selectedOpt = MOTION_OPTIONS.find((o) => o.value === appState.motionMode) ?? MOTION_OPTIONS[0];
+            triggerLabel.textContent = selectedOpt.label;
+            descEl.textContent = selectedOpt.description;
+
+            if (!isDropdownOpen) {
+                mountContent(menuSlot);
+                return;
+            }
+
+            const menuEl = el(
+                "div",
+                {
+                    className: "ina-container ina-container--compact ina-dropdown__menu",
+                    onClick: (event) => event.stopPropagation(),
+                },
+                el(
+                    "div",
+                    {
+                        className: "ina-group ina-group--vertical",
+                        role: "listbox",
+                    },
+                    ...MOTION_OPTIONS.map((opt) => {
+                        const isSelected = appState.motionMode === opt.value;
+                        return el(
+                            "button",
+                            {
+                                type: "button",
+                                role: "option",
+                                "aria-selected": isSelected ? "true" : "false",
+                                className: `ina-group-item ina-group-item--interactive choice-item${isSelected ? " ina-group-item--selected" : ""}`,
+                                onClick: () => {
+                                    appState.motionMode = opt.value;
+                                    setStoredMotionMode(appState.motionMode);
+                                    triggerLabel.textContent = opt.label;
+                                    descEl.textContent = opt.description;
+                                    const optionButtons = menuEl.querySelectorAll('[role="option"]');
+                                    optionButtons.forEach((btn, idx) => {
+                                        const itemOpt = MOTION_OPTIONS[idx];
+                                        const active = itemOpt?.value === opt.value;
+                                        btn.classList.toggle("ina-group-item--selected", active);
+                                        btn.setAttribute("aria-selected", active ? "true" : "false");
+                                    });
+                                    closeDropdownAnimated();
+                                },
+                            },
+                            el(
+                                "div",
+                                { style: { flex: "1", minWidth: "0" } },
+                                el("div", { style: { fontWeight: "700", fontSize: "var(--ina-text-sm)" } }, opt.label),
+                                el(
+                                    "div",
+                                    {
+                                        style: {
+                                            fontSize: "11px",
+                                            marginTop: "2px",
+                                            opacity: isSelected ? "0.78" : "1",
+                                            color: isSelected ? "inherit" : "var(--ina-on-primary-muted)",
+                                        },
+                                    },
+                                    opt.description,
+                                ),
+                            ),
+                            isSelected ? createIcon("check", 16) : null,
+                        );
+                    }),
+                ),
+            );
+            mountContent(menuSlot, menuEl);
+        };
+
+        const triggerBtn = el(
+            "button",
+            {
+                type: "button",
+                className: "ina-dropdown__trigger",
+                "aria-haspopup": "listbox",
+                "aria-expanded": "false",
+                "aria-label": "アニメーション効果",
+                onClick: (event) => {
+                    event.stopPropagation();
+                    if (isDropdownOpen) {
+                        closeDropdownAnimated();
+                    } else {
+                        if (dropdownCloseTimer !== null) {
+                            window.clearTimeout(dropdownCloseTimer);
+                            dropdownCloseTimer = null;
+                        }
+                        isDropdownOpen = true;
+                        renderMenu();
+                    }
+                },
+            },
+            triggerLabel,
+            el("span", { className: "ina-dropdown__chevron" }, createIcon("chevronDown", 16)),
+        );
+
+        const dropdownWrap = el("div", { className: "ina-dropdown" }, triggerBtn, menuSlot);
+
+        const closeOnOutside = () => {
+            if (!dropdownWrap.isConnected) {
+                window.removeEventListener("click", closeOnOutside);
+                return;
+            }
+            if (isDropdownOpen) {
+                closeDropdownAnimated();
+            }
+        };
+        window.addEventListener("click", closeOnOutside);
+
+        return el(
+            "div",
+            { className: "ina-container stack-sm" },
+            el("div", { style: { fontWeight: "700", fontSize: "var(--ina-text-xs)" } }, "アニメーション効果"),
+            dropdownWrap,
+            descEl,
+        );
+    };
+
+    const isMobileSettings = () =>
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(max-width: 768px)").matches;
+
+    let activeSettingsTab = initialTab;
+    const navSlot = el("div");
+    const detailSlot = el("div", { className: "settings-detail-desktop" });
+    const layoutEl = el("div", { className: "settings-layout" }, navSlot, detailSlot);
+
+    const openMobileDetailScreen = (tab) => {
+        const mobileDetailSlot = el("div");
+        const renderMobilePanel = () => {
+            mountContent(mobileDetailSlot, buildSettingsPanel(tab.id, renderMobilePanel));
+        };
+        renderMobilePanel();
+        pushScreen({
+            title: tab.label,
+            content: mobileDetailSlot,
+        });
+    };
+
+    const renderDesktopLayout = () => {
+        const isMobile = isMobileSettings();
+        const sectionNodes = SETTINGS_SECTIONS.map((section) =>
+            el(
+                "section",
+                {},
+                el("h2", { className: "section-heading" }, section.heading),
+                el(
+                    "div",
+                    { className: "ina-group ina-group--vertical", role: "tablist" },
+                    ...section.tabs.map((tab) => {
+                        const isSelected = !isMobile && activeSettingsTab === tab.id;
+                        return el(
+                            "button",
+                            {
+                                type: "button",
+                                role: "tab",
+                                "aria-selected": isSelected ? "true" : "false",
+                                className: `ina-group-item ina-group-item--interactive choice-item${isSelected ? " ina-group-item--selected" : ""}`,
+                                style: { justifyContent: "space-between", fontWeight: "700", fontSize: "var(--ina-text-sm)" },
+                                onClick: () => {
+                                    activeSettingsTab = tab.id;
+                                    if (isMobileSettings()) {
+                                        openMobileDetailScreen(tab);
+                                    } else {
+                                        renderDesktopLayout();
+                                    }
+                                },
+                            },
+                            el("span", {}, tab.label),
+                            el("span", { className: "settings-nav-chevron" }, createIcon("chevronRight", 16)),
+                        );
+                    }),
+                ),
+            ),
+        );
+
+        mountContent(navSlot, el("div", { className: "stack-md" }, ...sectionNodes));
+        mountContent(detailSlot, buildSettingsPanel(activeSettingsTab, renderDesktopLayout));
+    };
+
+    renderDesktopLayout();
+    pushScreen({
+        title: "設定",
+        content: layoutEl,
+    });
+};
+
 const renderHeader = () => {
     const user = appState.currentUser;
+    if (!user) {
+        return null;
+    }
     const isSubRoute =
-        appState.route.name === "builder" ||
         appState.route.name === "answer" ||
         appState.route.name === "results" ||
         appState.route.name === "expired-results";
@@ -140,139 +702,123 @@ const renderHeader = () => {
     const backOrBrand = el(
         "div",
         { className: "app-header__brand" },
-        user && isSubRoute
+        isSubRoute
             ? el(
-                  "button",
-                  {
-                      type: "button",
-                      className: "ina-icon-btn ina-icon-btn--tonal",
-                      "aria-label": "戻る",
-                      onClick: () => navigate({ name: appState.activeTab }),
-                  },
-                  createIcon("arrowLeft", 18),
-              )
+                "button",
+                {
+                    type: "button",
+                    className: "ina-icon-btn ina-icon-btn--tonal",
+                    "aria-label": "戻る",
+                    onClick: () => navigate({ name: appState.activeTab }),
+                },
+                createIcon("arrowLeft", 18),
+            )
             : null,
         el(
             "button",
             {
                 type: "button",
                 className: "app-header__title",
-                style: { padding: "0", textAlign: "left" },
-                onClick: () => {
-                    if (user) {
-                        navigate({ name: "home" });
-                    }
+                style: {
+                    padding: "0",
+                    textAlign: "left",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
                 },
+                onClick: () => navigate({ name: "home" }),
             },
-            "Inaform",
+            el("img", {
+                src: "./assets/favicon.svg",
+                alt: "",
+                "aria-hidden": "true",
+                style: { width: "22px", height: "22px", flexShrink: "0", display: "block" },
+            }),
+            el("span", {}, "Inaform"),
         ),
     );
 
-    const themeBtn = el(
+    const avatar = user.avatarUrl
+        ? el("img", { src: user.avatarUrl, alt: user.displayName, className: "user-pill__avatar" })
+        : el("span", { className: "user-pill__avatar" }, user.displayName.slice(0, 1));
+
+    const userBtn = el(
         "button",
         {
             type: "button",
-            className: "ina-icon-btn ina-icon-btn--tonal",
-            "aria-label": appState.theme === "dark" ? "ライトテーマへ切替" : "ダークテーマへ切替",
-            title: appState.theme === "dark" ? "ライトテーマ" : "ダークテーマ",
-            onClick: () => {
-                appState.theme = appState.theme === "dark" ? "light" : "dark";
-                setStoredTheme(appState.theme);
-                renderHeaderOnly();
+            className: "user-pill",
+            "aria-expanded": appState.isPopoverOpen ? "true" : "false",
+            onClick: (event) => {
+                event.stopPropagation();
+                if (appState.isPopoverOpen) {
+                    closePopoverAnimated();
+                } else {
+                    if (popoverCloseTimer !== null) {
+                        window.clearTimeout(popoverCloseTimer);
+                        popoverCloseTimer = null;
+                    }
+                    appState.isPopoverOpen = true;
+                    renderHeaderOnly();
+                }
             },
         },
-        createIcon(appState.theme === "dark" ? "sun" : "moon", 18),
+        avatar,
+        el("span", { className: "user-pill__name" }, user.displayName),
     );
 
-    let userNode = null;
-    if (user) {
-        const avatar = user.avatarUrl
-            ? el("img", { src: user.avatarUrl, alt: user.displayName, className: "user-pill__avatar" })
-            : el("span", { className: "user-pill__avatar" }, user.displayName.slice(0, 1));
-
-        const userBtn = el(
-            "button",
+    const popover = appState.isPopoverOpen
+        ? el(
+            "div",
             {
-                type: "button",
-                className: "user-pill",
-                "aria-expanded": appState.isPopoverOpen ? "true" : "false",
-                onClick: (event) => {
-                    event.stopPropagation();
-                    if (appState.isPopoverOpen) {
-                        closePopoverAnimated();
-                    } else {
-                        if (popoverCloseTimer !== null) {
-                            window.clearTimeout(popoverCloseTimer);
-                            popoverCloseTimer = null;
-                        }
-                        appState.isPopoverOpen = true;
-                        renderHeaderOnly();
-                    }
-                },
+                className: "user-popover",
+                onClick: (event) => event.stopPropagation(),
             },
-            avatar,
-            el("span", { className: "user-pill__name" }, user.displayName),
-        );
-
-        const popover = appState.isPopoverOpen
-            ? el(
-                  "div",
-                  {
-                      className: "user-popover stack-sm",
-                      onClick: (event) => event.stopPropagation(),
-                  },
-                  el(
-                      "div",
-                      { className: "row-wrap" },
-                      user.avatarUrl
-                          ? el("img", {
-                                src: user.avatarUrl,
-                                alt: user.displayName,
-                                className: "user-pill__avatar",
-                                style: { width: "36px", height: "36px" },
-                            })
-                          : el(
-                                "span",
-                                { className: "user-pill__avatar", style: { width: "36px", height: "36px" } },
-                                user.displayName.slice(0, 1),
-                            ),
-                      el(
-                          "div",
-                          { style: { minWidth: "0", flex: "1" } },
-                          el(
-                              "div",
-                              { style: { fontWeight: "700", fontSize: "var(--ina-text-sm)", overflow: "hidden", textOverflow: "ellipsis" } },
-                              user.displayName,
-                          ),
-                          el("div", { className: "muted-text" }, "Discord アカウント"),
-                      ),
-                  ),
-                  el(
-                      "button",
-                      {
-                          type: "button",
-                          className: "ina-btn ina-btn--tonal",
-                          style: { width: "100%" },
-                          onClick: async () => {
-                              try {
-                                  await signOut();
-                                  appState.currentUser = null;
-                                  appState.isPopoverOpen = false;
-                                  showToast("ログアウトしました。");
-                                  renderApp();
-                              } catch (err) {
-                                  showToast(err instanceof Error ? err.message : "ログアウトに失敗しました。", "error");
-                              }
-                          },
-                      },
-                      createIcon("logOut", 16),
-                      el("span", {}, "ログアウト"),
-                  ),
-              )
-            : null;
-
-        userNode = [userBtn, popover];
-    }
+            el(
+                "div",
+                { className: "row-between" },
+                el(
+                    "div",
+                    { className: "row-wrap", style: { minWidth: "0", flex: "1", flexWrap: "nowrap" } },
+                    user.avatarUrl
+                        ? el("img", {
+                            src: user.avatarUrl,
+                            alt: user.displayName,
+                            className: "user-pill__avatar",
+                            style: { width: "36px", height: "36px" },
+                        })
+                        : el(
+                            "span",
+                            { className: "user-pill__avatar", style: { width: "36px", height: "36px" } },
+                            user.displayName.slice(0, 1),
+                        ),
+                    el(
+                        "div",
+                        { style: { minWidth: "0", flex: "1" } },
+                        el(
+                            "div",
+                            { style: { fontWeight: "700", fontSize: "var(--ina-text-sm)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
+                            user.displayName,
+                        ),
+                        el("div", { className: "muted-text" }, "Discord アカウント"),
+                    ),
+                ),
+                el(
+                    "button",
+                    {
+                        type: "button",
+                        className: "ina-icon-btn ina-icon-btn--tonal",
+                        "aria-label": "設定を開く",
+                        title: "設定",
+                        onClick: () => {
+                            closePopoverAnimated();
+                            openSettingsModal("account");
+                        },
+                    },
+                    createIcon("settings", 18),
+                ),
+            ),
+        )
+        : null;
 
     return el(
         "header",
@@ -281,7 +827,7 @@ const renderHeader = () => {
             "div",
             { className: "app-header__inner" },
             backOrBrand,
-            el("div", { className: "app-header__actions" }, themeBtn, userNode),
+            el("div", { className: "app-header__actions" }, userBtn, popover),
         ),
     );
 };
@@ -346,28 +892,6 @@ const renderMainContent = () => {
     reconcileExpiredForms(user.discordId);
     const route = appState.route;
 
-    if (route.name === "builder") {
-        const draft =
-            (route.draftId && getDraftById(user.discordId, route.draftId)) ||
-            saveDraft(user.discordId, createEmptyDraft());
-        return renderBuilderView({
-            currentUser: user,
-            initialDraft: draft,
-            onPublished: (publishedForm) => {
-                upsertPublishedForm(user.discordId, publishedForm);
-                recordRecentForm(user.discordId, {
-                    id: publishedForm.id,
-                    title: publishedForm.title,
-                    kind: "published",
-                    expiresAt: publishedForm.expiresAt,
-                });
-                navigate({ name: "forms" });
-                openShareFormModal(publishedForm.id, publishedForm.title);
-            },
-            onCancel: () => navigate({ name: appState.activeTab }),
-        });
-    }
-
     if (route.name === "answer") {
         return renderAnswerView({
             formId: route.formId,
@@ -398,7 +922,7 @@ const renderMainContent = () => {
     if (route.name === "forms") {
         return renderFormsView({
             currentUser: user,
-            onEditDraft: (draftId) => navigate({ name: "builder", draftId }),
+            onEditDraft: (draftId) => openBuilderScreen(draftId),
             onOpenAnswer: (formId) => navigate({ name: "answer", formId }),
             onOpenResults: (formId) => navigate({ name: "results", formId }),
             onOpenExpiredResults: (formId) => navigate({ name: "expired-results", formId }),
@@ -408,21 +932,15 @@ const renderMainContent = () => {
 
     return renderHomeView({
         currentUser: user,
-        onCreateNew: () => {
-            const draft = saveDraft(user.discordId, createEmptyDraft());
-            recordRecentForm(user.discordId, {
-                id: draft.localId,
-                title: "無題のフォーム",
-                kind: "draft",
-                expiresAt: null,
-            });
-            navigate({ name: "builder", draftId: draft.localId });
+        onCreateNew: (templateId = "blank") => {
+            const draft = createDraftFromTemplate(templateId);
+            openBuilderScreen(null, draft);
         },
         onOpenRecent: (item) => {
             if (item.kind === "draft") {
                 const exists = getDraftById(user.discordId, item.id);
                 if (exists) {
-                    navigate({ name: "builder", draftId: item.id });
+                    openBuilderScreen(item.id);
                 } else {
                     showToast("この下書きはすでに削除または公開されています。", "warning");
                 }
@@ -432,7 +950,7 @@ const renderMainContent = () => {
                 navigate({ name: "expired-results", formId: item.id });
                 return;
             }
-            navigate({ name: "answer", formId: item.id });
+            navigate({ name: "results", formId: item.id });
         },
         onRefresh: () => renderApp(),
     });
@@ -462,7 +980,20 @@ window.addEventListener("popstate", () => {
 });
 
 const bootstrap = async () => {
-    setStoredTheme(appState.theme);
+    applyAndStoreTheme(appState.mood, appState.theme);
+    setStoredMotionMode(appState.motionMode);
+    if (typeof window.matchMedia === "function") {
+        window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
+            if (appState.motionMode === "default") {
+                setStoredMotionMode("default");
+            }
+        });
+        window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+            if (appState.mood === "system") {
+                applyAndStoreTheme(appState.mood, appState.theme);
+            }
+        });
+    }
     renderApp();
 
     if ("serviceWorker" in navigator) {

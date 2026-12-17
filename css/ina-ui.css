@@ -74,9 +74,9 @@
 
     /* 現在の表面コンテキスト変数（デフォルトは Depth 0 上） */
     --ina-surface-bg: var(--ina-tone-0);
-    --ina-next-tone: var(--ina-tone-1);
     --ina-item-tone: var(--ina-tone-1);
-    --ina-control-tone: var(--ina-tone-2);
+    --ina-control-tone: var(--ina-tone-1);
+    --ina-hover-tone: var(--ina-tone-2);
 }
 
 [data-theme="light"] {
@@ -118,6 +118,11 @@
     box-sizing: border-box;
     border: 0;
     outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html {
+    scrollbar-gutter: stable;
 }
 
 html,
@@ -132,6 +137,18 @@ body {
     color: var(--ina-on-primary);
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: contain;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
 }
 
 button,
@@ -160,40 +177,49 @@ a {
  * コンテナ（深さを1段階加算し、トーンを自動的に切り替える）
  * ========================================================= */
 .ina-container {
-    background-color: var(--ina-next-tone);
+    background-color: var(--ina-tone-1);
     color: var(--ina-on-primary);
     border-radius: var(--ina-radius-lg);
     padding: var(--ina-s-2h);
 
     /* Depth 1 */
     --ina-surface-bg: var(--ina-tone-1);
-    --ina-next-tone: var(--ina-tone-2);
     --ina-item-tone: var(--ina-tone-2);
-    --ina-control-tone: var(--ina-tone-3);
+    --ina-control-tone: var(--ina-tone-2);
+    --ina-hover-tone: var(--ina-tone-3);
 }
 
-.ina-container .ina-container {
+.ina-container .ina-container,
+.ina-modal-panel .ina-container {
+    background-color: var(--ina-tone-2);
+
     /* Depth 2 */
     --ina-surface-bg: var(--ina-tone-2);
-    --ina-next-tone: var(--ina-tone-3);
     --ina-item-tone: var(--ina-tone-3);
-    --ina-control-tone: var(--ina-tone-4);
+    --ina-control-tone: var(--ina-tone-3);
+    --ina-hover-tone: var(--ina-tone-4);
 }
 
-.ina-container .ina-container .ina-container {
+.ina-container .ina-container .ina-container,
+.ina-modal-panel .ina-container .ina-container {
+    background-color: var(--ina-tone-3);
+
     /* Depth 3 */
     --ina-surface-bg: var(--ina-tone-3);
-    --ina-next-tone: var(--ina-tone-4);
     --ina-item-tone: var(--ina-tone-4);
     --ina-control-tone: var(--ina-tone-4);
+    --ina-hover-tone: var(--ina-tone-4);
 }
 
-.ina-container .ina-container .ina-container .ina-container {
+.ina-container .ina-container .ina-container .ina-container,
+.ina-modal-panel .ina-container .ina-container .ina-container {
+    background-color: var(--ina-tone-4);
+
     /* Depth 4 */
     --ina-surface-bg: var(--ina-tone-4);
-    --ina-next-tone: var(--ina-tone-3);
     --ina-item-tone: var(--ina-tone-3);
-    --ina-control-tone: var(--ina-tone-2);
+    --ina-control-tone: var(--ina-tone-3);
+    --ina-hover-tone: var(--ina-tone-2);
 }
 
 .ina-container--compact {
@@ -237,11 +263,33 @@ a {
     background-color: var(--ina-item-tone);
     color: var(--ina-on-primary);
     border-radius: var(--ina-radius-sm);
+    --ina-control-tone: var(--ina-tone-2);
     transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 120ms ease;
 }
 
+.ina-container .ina-group-item,
+.ina-modal-panel .ina-group-item {
+    --ina-control-tone: var(--ina-tone-3);
+}
+
+.ina-container .ina-container .ina-group-item,
+.ina-modal-panel .ina-container .ina-group-item {
+    --ina-control-tone: var(--ina-tone-4);
+}
+
 .ina-group-item--interactive:not(.ina-group-item--selected):hover {
-    background-color: var(--ina-control-tone);
+    background-color: var(--ina-hover-tone);
+    --ina-control-tone: var(--ina-tone-3);
+}
+
+.ina-container .ina-group-item--interactive:not(.ina-group-item--selected):hover,
+.ina-modal-panel .ina-group-item--interactive:not(.ina-group-item--selected):hover {
+    --ina-control-tone: var(--ina-tone-4);
+}
+
+.ina-container .ina-container .ina-group-item--interactive:not(.ina-group-item--selected):hover,
+.ina-modal-panel .ina-container .ina-group-item--interactive:not(.ina-group-item--selected):hover {
+    --ina-control-tone: var(--ina-tone-3);
 }
 
 .ina-group-item--selected {
@@ -617,9 +665,9 @@ a {
     color: var(--ina-on-primary);
     /* モーダル内は Depth 1 相当 */
     --ina-surface-bg: var(--ina-tone-1);
-    --ina-next-tone: var(--ina-tone-2);
     --ina-item-tone: var(--ina-tone-2);
-    --ina-control-tone: var(--ina-tone-3);
+    --ina-control-tone: var(--ina-tone-2);
+    --ina-hover-tone: var(--ina-tone-3);
     transform-origin: center center;
     animation: ina-modal-scale-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -647,8 +695,9 @@ a {
 }
 
 .ina-modal-body {
-    flex: 1;
+    flex: 0 1 auto;
     overflow-y: auto;
+    scrollbar-gutter: stable;
     padding: var(--ina-s-2h) var(--ina-s-3);
 }
 
@@ -730,4 +779,186 @@ a {
 
 *::-webkit-scrollbar-track {
     background: transparent;
+}
+
+/* =========================================================
+ * Ina UI スクリーンスタック（iOS Push/Pop 遷移 + 黄金比遠近パララックス）
+ * ========================================================= */
+.ina-screen-viewport {
+    position: relative;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background-color: var(--ina-tone-0);
+}
+
+.ina-screen {
+    min-height: 100dvh;
+    background-color: var(--ina-tone-0);
+    transform-origin: center center;
+    transition:
+        transform 340ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+        filter 340ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+        opacity 340ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    will-change: transform, filter, opacity;
+}
+
+.ina-screen--overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior-y: contain;
+    transform: translate3d(100%, 0, 0);
+}
+
+.ina-screen--overlay.is-active {
+    transform: translate3d(0, 0, 0);
+}
+
+.ina-screen.ina-screen--underneath,
+.ina-screen--overlay.is-active.ina-screen--underneath {
+    transform: translate3d(-23.6%, 0, 0);
+    filter: brightness(0.618);
+    pointer-events: none;
+}
+
+/* PC画面のフルアニメーション: 横スライドではなく黄金比スケールの奥行きフェード */
+@media (min-width: 769px) {
+    .ina-screen {
+        transition-duration: 210ms;
+    }
+
+    .ina-screen--overlay {
+        transform: scale(1.056);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .ina-screen--overlay.is-active {
+        transform: scale(1);
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .ina-screen.ina-screen--underneath,
+    .ina-screen--overlay.is-active.ina-screen--underneath {
+        transform: none;
+        filter: brightness(0.618);
+        pointer-events: none;
+    }
+}
+
+/* アクセシビリティ: 最小（スクリーンのみフェード遷移） */
+[data-motion-effective="minimal"] .ina-screen.ina-screen--underneath,
+[data-motion-effective="minimal"] .ina-screen--overlay.is-active.ina-screen--underneath {
+    transform: none;
+    filter: brightness(0.618);
+}
+
+[data-motion-effective="minimal"] .ina-screen--overlay {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
+}
+
+[data-motion-effective="minimal"] .ina-screen--overlay.is-active {
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* アクセシビリティ: オフ（全アニメーション無効・transitionend を即発火させるため 0.001ms） */
+[data-motion-effective="off"] *,
+[data-motion-effective="off"] *::before,
+[data-motion-effective="off"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+}
+
+/* =========================================================
+ * Ina UI カスタムドロップダウン（ネイティブ <select> 非依存・シャドウ/ボーダーなし）
+ * ========================================================= */
+.ina-dropdown {
+    position: relative;
+    width: 100%;
+}
+
+.ina-dropdown__trigger {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+    padding: var(--ina-s-1h) var(--ina-s-2);
+    border-radius: var(--ina-radius-md);
+    background-color: var(--ina-control-tone);
+    color: var(--ina-on-primary);
+    font-size: var(--ina-text-sm);
+    font-weight: 700;
+    text-align: left;
+    transition: background-color 140ms ease;
+}
+
+.ina-dropdown__trigger:hover {
+    background-color: var(--ina-hover-tone);
+}
+
+.ina-dropdown__chevron {
+    display: inline-flex;
+    color: var(--ina-on-primary-muted);
+    transition: transform 180ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    flex-shrink: 0;
+}
+
+.ina-dropdown.is-open .ina-dropdown__chevron {
+    transform: rotate(180deg);
+}
+
+.ina-dropdown__menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 65;
+    padding: var(--ina-s-1h);
+    border-radius: var(--ina-radius-lg);
+    animation: ina-dropdown-in 180ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.ina-dropdown__menu > * {
+    animation: ina-fade-in 150ms ease-out 75ms both;
+}
+
+.ina-dropdown__menu.is-closing {
+    pointer-events: none;
+    animation: ina-dropdown-out 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94) 55ms forwards;
+}
+
+.ina-dropdown__menu.is-closing > * {
+    animation: ina-fade-out 100ms ease-in 0ms forwards;
+}
+
+@keyframes ina-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes ina-dropdown-out {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
 }

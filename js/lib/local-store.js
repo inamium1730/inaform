@@ -5,6 +5,7 @@ import {
     RESULT_VISIBILITY,
     STORAGE_KEYS,
 } from "../constants.js";
+import { findColorThemeById, resolveMoodTone } from "./themes.js";
 
 const safeReadJson = (key, fallback) => {
     try {
@@ -130,30 +131,240 @@ export const createEmptyDraft = () => {
 };
 
 /**
- * 保存されたテーマ（"dark" | "light"）を読み込む。
- * @returns {"dark" | "light"}
+ * テンプレートIDから新規下書きフォームを生成する。
+ * @param {"blank" | "attendance" | "schedule" | "date_poll"} [templateId]
+ * @returns {object}
  */
-export const getStoredTheme = () => {
+export const createDraftFromTemplate = (templateId = "blank") => {
+    const now = new Date().toISOString();
+    const base = {
+        localId: createLocalId("draft"),
+        title: "",
+        description: "",
+        expiryDays: DEFAULT_EXPIRY_DAYS,
+        allowEdit: true,
+        resultVisibility: RESULT_VISIBILITY.CREATOR,
+        fields: [],
+        createdAt: now,
+        updatedAt: now,
+    };
+
+    if (templateId === "attendance") {
+        return {
+            ...base,
+            title: "出欠確認",
+            description: "イベントへの参加可否をお知らせください。",
+            fields: [
+                {
+                    id: createLocalId("fld"),
+                    type: FIELD_TYPES.RADIO,
+                    label: "参加可否",
+                    description: "",
+                    required: true,
+                    options: ["参加", "遅れて参加・途中退出", "不参加"],
+                    allowOther: false,
+                },
+                {
+                    id: createLocalId("fld"),
+                    type: FIELD_TYPES.TEXT,
+                    label: "連絡事項・メモ",
+                    description: "",
+                    required: false,
+                    placeholder: "遅れる時間や連絡事項があれば記入してください",
+                    maxLength: 200,
+                },
+            ],
+        };
+    }
+
+    if (templateId === "schedule") {
+        return {
+            ...base,
+            title: "スケジュール確認",
+            description: "参加可能な時間帯をカレンダーから選択してください。",
+            fields: [
+                {
+                    id: createLocalId("fld"),
+                    type: FIELD_TYPES.SCHEDULE,
+                    label: "参加可能な日時",
+                    description: "日付をタップして選択し、つまみで時間帯を調整してください",
+                    required: true,
+                    allowMultiple: true,
+                    minDate: "",
+                    maxDate: "",
+                },
+                {
+                    id: createLocalId("fld"),
+                    type: FIELD_TYPES.TEXT,
+                    label: "補足コメント",
+                    description: "",
+                    required: false,
+                    placeholder: "調整にあたっての希望があれば記入してください",
+                    maxLength: 200,
+                },
+            ],
+        };
+    }
+
+    if (templateId === "date_poll") {
+        return {
+            ...base,
+            title: "日程アンケート",
+            description: "都合の良い日付をすべて選択してください。",
+            fields: [
+                {
+                    id: createLocalId("fld"),
+                    type: FIELD_TYPES.DATE,
+                    label: "参加可能な日付",
+                    description: "",
+                    required: true,
+                    allowMultiple: true,
+                    minDate: "",
+                    maxDate: "",
+                    allowNone: true,
+                },
+                {
+                    id: createLocalId("fld"),
+                    type: FIELD_TYPES.TEXT,
+                    label: "コメント",
+                    description: "",
+                    required: false,
+                    placeholder: "希望や補足があれば記入してください",
+                    maxLength: 200,
+                },
+            ],
+        };
+    }
+
+    return base;
+};
+
+/**
+ * 保存されたムード（"system" | "light" | "dark"、既定 "system"）を読み込む。
+ * @returns {"system" | "light" | "dark"}
+ */
+export const getStoredMood = () => {
     try {
-        return window.localStorage.getItem(STORAGE_KEYS.THEME) === "light" ? "light" : "dark";
+        const val = window.localStorage.getItem(STORAGE_KEYS.MOOD);
+        if (val === "light" || val === "dark" || val === "system") {
+            return val;
+        }
+        return "system";
     } catch {
-        return "dark";
+        return "system";
     }
 };
 
 /**
- * テーマを保存し DOM に反映する。
- * @param {"dark" | "light"} theme
+ * 保存されたカラーテーマID（既定 "default"）を読み込む。
+ * @returns {string}
  */
-export const setStoredTheme = (theme) => {
-    const normalized = theme === "light" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", normalized);
+export const getStoredTheme = () => {
+    try {
+        const val = window.localStorage.getItem(STORAGE_KEYS.THEME);
+        if (val && findColorThemeById(val)) {
+            return val;
+        }
+        return "default";
+    } catch {
+        return "default";
+    }
+};
+
+const CUSTOM_THEME_CSS_PROPS = [
+    "--ina-primary",
+    "--ina-secondary",
+    "--ina-on-primary",
+    "--ina-on-primary-muted",
+    "--ina-on-secondary",
+    "--ina-tone-0",
+    "--ina-tone-1",
+    "--ina-tone-2",
+    "--ina-tone-3",
+    "--ina-tone-4",
+    "--ina-header-bg",
+    "--ina-toast-bg",
+    "--ina-toast-fg",
+];
+
+/**
+ * ムードとテーマを組み合わせて保存し DOM に反映する。
+ * @param {"system" | "light" | "dark"} mood
+ * @param {string} themeId
+ */
+export const applyAndStoreTheme = (mood, themeId) => {
+    const safeMood = mood === "light" || mood === "dark" ? mood : "system";
+    const theme = findColorThemeById(themeId) ?? findColorThemeById("default");
+    const resolvedTone = resolveMoodTone(safeMood);
+    const variant = resolvedTone === "light" ? theme.light : theme.dark;
+
+    const rootStyle = document.documentElement.style;
+    for (const prop of CUSTOM_THEME_CSS_PROPS) {
+        rootStyle.removeProperty(prop);
+    }
+
+    if (theme.id !== "default") {
+        rootStyle.setProperty("--ina-primary", variant.primary);
+        rootStyle.setProperty("--ina-secondary", variant.secondary);
+        rootStyle.setProperty("--ina-on-primary", variant.onPrimary);
+        rootStyle.setProperty("--ina-on-primary-muted", variant.onPrimaryMuted);
+        rootStyle.setProperty("--ina-on-secondary", variant.onSecondary);
+        rootStyle.setProperty("--ina-tone-0", variant.tones[0]);
+        rootStyle.setProperty("--ina-tone-1", variant.tones[1]);
+        rootStyle.setProperty("--ina-tone-2", variant.tones[2]);
+        rootStyle.setProperty("--ina-tone-3", variant.tones[3]);
+        rootStyle.setProperty("--ina-tone-4", variant.tones[4]);
+        rootStyle.setProperty("--ina-header-bg", variant.headerBg);
+        rootStyle.setProperty("--ina-toast-bg", variant.toastBg);
+        rootStyle.setProperty("--ina-toast-fg", variant.toastFg);
+    }
+
+    document.documentElement.setAttribute("data-theme", resolvedTone);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-        meta.setAttribute("content", normalized === "light" ? "#eaecef" : "#09090b");
+        meta.setAttribute("content", variant.primary);
     }
     try {
-        window.localStorage.setItem(STORAGE_KEYS.THEME, normalized);
+        window.localStorage.setItem(STORAGE_KEYS.MOOD, safeMood);
+        window.localStorage.setItem(STORAGE_KEYS.THEME, theme.id);
+    } catch {
+        // 無視
+    }
+};
+
+/**
+ * 保存されたアニメーション効果設定（"default" | "full" | "minimal" | "off"）を読み込む。
+ * @returns {"default" | "full" | "minimal" | "off"}
+ */
+export const getStoredMotionMode = () => {
+    try {
+        const val = window.localStorage.getItem(STORAGE_KEYS.MOTION);
+        if (val === "full" || val === "minimal" || val === "off") {
+            return val;
+        }
+        return "default";
+    } catch {
+        return "default";
+    }
+};
+
+/**
+ * アニメーション効果設定を保存し、システム設定を考慮して DOM に反映する。
+ * @param {"default" | "full" | "minimal" | "off"} mode
+ */
+export const setStoredMotionMode = (mode) => {
+    const normalized = mode === "full" || mode === "minimal" || mode === "off" ? mode : "default";
+    const prefersReduced =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const effective =
+        normalized === "default" ? (prefersReduced ? "minimal" : "full") : normalized;
+
+    document.documentElement.setAttribute("data-motion", normalized);
+    document.documentElement.setAttribute("data-motion-effective", effective);
+    try {
+        window.localStorage.setItem(STORAGE_KEYS.MOTION, normalized);
     } catch {
         // 無視
     }
@@ -351,6 +562,9 @@ export const pruneLocalRecentForms = (discordId) => {
     const kept = [];
 
     for (const item of list) {
+        if (item.kind === "answered") {
+            continue;
+        }
         if (item.kind === "draft") {
             if (getDraftById(discordId, item.id)) {
                 kept.push(item);

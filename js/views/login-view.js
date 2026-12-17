@@ -64,21 +64,21 @@ export const renderLoginView = ({ pendingFormId = null }) => {
         { className: "login-hero stack-md" },
         el(
             "div",
-            { className: "ina-container ina-container--spacious stack-md" },
+            {},
+            el("img", {
+                src: "./assets/icon-512.svg",
+                alt: "Inaform",
+                className: "login-hero__logo",
+            }),
+            el("h1", { className: "page-title" }, "Inaform"),
             el(
-                "div",
-                {},
-                el("div", { className: "login-hero__logo" }, createIcon("list", 28)),
-                el("h1", { className: "page-title" }, "Inaform"),
-                el(
-                    "p",
-                    { className: "muted-text", style: { marginTop: "8px", fontSize: "var(--ina-text-sm)" } },
-                    "Discord アカウントでログインして、予定調整やアンケートフォームの作成・回答を行います。",
-                ),
+                "p",
+                { className: "muted-text", style: { marginTop: "8px", fontSize: "var(--ina-text-sm)" } },
+                "Discordアカウントで使用できるフォームアプリ",
             ),
-            pendingBanner,
-            configNotice,
-            loginBtn,
         ),
+        pendingBanner,
+        configNotice,
+        loginBtn,
     );
 };

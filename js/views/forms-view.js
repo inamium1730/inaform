@@ -131,9 +131,7 @@ export const renderFormsView = ({
                         el(
                             "div",
                             { className: "form-list-item__meta" },
-                            el("span", {}, `要素 ${draft.fields?.length ?? 0}件`),
-                            el("span", {}, `期限設定: ${draft.expiryDays ?? 7}日`),
-                            el("span", {}, `更新: ${formatDateTimeLabel(draft.updatedAt)}`),
+                            el("span", {}, formatDateTimeLabel(draft.updatedAt)),
                         ),
                     ),
                     el(

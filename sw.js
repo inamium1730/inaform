@@ -1,4 +1,4 @@
-const CACHE_VERSION = "inaform-shell-v2";
+const CACHE_VERSION = "inaform-shell-v3";
 
 const SHELL_ASSETS = [
     "./",
@@ -6,10 +6,10 @@ const SHELL_ASSETS = [
     "./manifest.webmanifest",
     "./css/ina-ui.css",
     "./css/app.css",
-    "./assets/icon-192.png",
-    "./assets/icon-512.png",
-    "./assets/icon-192.svg",
     "./assets/icon-512.svg",
+    "./assets/icon-background.svg",
+    "./assets/icon-foreground.svg",
+    "./assets/favicon.svg",
     "./js/config.js",
     "./js/constants.js",
     "./js/main.js",
@@ -19,12 +19,14 @@ const SHELL_ASSETS = [
     "./js/lib/validation.js",
     "./js/lib/aggregator.js",
     "./js/lib/local-store.js",
+    "./js/lib/themes.js",
     "./js/lib/supabase.js",
     "./js/ui/icons.js",
     "./js/ui/dom.js",
     "./js/ui/toast.js",
     "./js/ui/date-picker.js",
     "./js/ui/schedule-calendar.js",
+    "./js/ui/form-renderer.js",
     "./js/views/login-view.js",
     "./js/views/home-view.js",
     "./js/views/forms-view.js",

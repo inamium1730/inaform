@@ -22,7 +22,9 @@ export const DEFAULT_TEXTAREA_MAX_LENGTH = 2000;
 
 /** ストレージキー */
 export const STORAGE_KEYS = Object.freeze({
+    MOOD: "inaform:mood",
     THEME: "inaform:theme",
+    MOTION: "inaform:motion",
     PENDING_AUTH_QUERY: "inaform:pending-auth-query",
     DRAFTS_PREFIX: "inaform:drafts:",
     PUBLISHED_PREFIX: "inaform:published:",

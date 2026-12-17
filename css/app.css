@@ -102,9 +102,8 @@
     border-radius: var(--ina-radius-lg);
     background-color: var(--ina-tone-2);
     --ina-surface-bg: var(--ina-tone-2);
-    --ina-next-tone: var(--ina-tone-3);
     --ina-item-tone: var(--ina-tone-3);
-    --ina-control-tone: var(--ina-tone-4);
+    --ina-control-tone: var(--ina-tone-3);
     animation: ina-popover-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -263,8 +262,13 @@
 
 /* ログイン画面 */
 .login-hero {
-    max-width: 460px;
-    margin: var(--ina-s-5) auto 0;
+    max-width: 420px;
+    min-height: calc(100dvh - var(--ina-s-5p) - var(--ina-s-3));
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
 }
 
@@ -272,11 +276,9 @@
     width: 64px;
     height: 64px;
     border-radius: var(--ina-radius-lg);
-    background-color: var(--ina-secondary);
-    color: var(--ina-on-secondary);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    background-color: #ffffff;
+    display: inline-block;
+    object-fit: cover;
     margin-bottom: var(--ina-s-2h);
 }
 
@@ -313,6 +315,68 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+/* ホームのテンプレート横一列カード */
+.template-row {
+    display: flex;
+    flex-direction: row;
+    gap: var(--ina-s-1h);
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.template-card {
+    flex: 1 1 0;
+    min-width: 152px;
+    padding: var(--ina-s-2h);
+    border-radius: var(--ina-radius-lg);
+    background-color: var(--ina-item-tone);
+    color: var(--ina-on-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ina-s-2);
+    text-align: left;
+    transition: background-color 140ms ease, opacity 140ms ease, transform 120ms ease;
+}
+
+.template-card:hover {
+    background-color: var(--ina-control-tone);
+}
+
+.template-card--accent {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.template-card--accent:hover {
+    background-color: var(--ina-secondary);
+    opacity: 0.92;
+}
+
+.template-card__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--ina-radius-md);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.template-card__title {
+    margin: 0;
+    font-size: var(--ina-text-sm);
+    font-weight: 800;
+    line-height: var(--ina-lh-tight);
+}
+
+.template-card__desc {
+    margin: 4px 0 0;
+    font-size: 11px;
+    line-height: 1.45;
 }
 
 /* フォーム一覧アイテム */
@@ -637,6 +701,7 @@
     justify-content: center;
     background-color: var(--ina-control-tone);
     color: var(--ina-on-secondary);
+    transition: background-color 140ms ease, color 140ms ease;
 }
 
 .choice-indicator--radio {
@@ -666,4 +731,76 @@
         min-height: 70px;
         padding: 6px 4px;
     }
+}
+
+/* 設定画面レイアウト（PC: 左タブ + 右コンテンツ / スマホ: タブ選択 -> 別スクリーン） */
+.settings-layout {
+    display: grid;
+    grid-template-columns: 228px minmax(0, 1fr);
+    gap: var(--ina-s-3);
+    align-items: start;
+}
+
+.settings-nav-chevron {
+    display: none;
+    color: var(--ina-on-primary-muted);
+    flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+    .settings-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .settings-detail-desktop {
+        display: none;
+    }
+    .settings-nav-chevron {
+        display: inline-flex;
+    }
+}
+
+/* テーマプレビューカード・2色スウォッチ */
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: var(--ina-s-1h);
+}
+
+.theme-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ina-s-1);
+    padding: var(--ina-s-2);
+    border-radius: var(--ina-radius-lg);
+    background-color: var(--ina-item-tone);
+    color: var(--ina-on-primary);
+    transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.theme-card:hover {
+    background-color: var(--ina-hover-tone);
+}
+
+.theme-card--selected,
+.theme-card--selected:hover {
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+}
+
+.theme-swatch {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--ina-radius-pill);
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    flex-shrink: 0;
+}
+
+.theme-card__name {
+    font-size: var(--ina-text-xs);
+    font-weight: 700;
+    text-align: center;
+    line-height: var(--ina-lh-tight);
 }

@@ -10,7 +10,7 @@ import {
     MIN_EXPIRY_DAYS,
     RESULT_VISIBILITY_OPTIONS,
 } from "../constants.js";
-import { createDefaultField, createLocalId, deleteDraft, saveDraft } from "../lib/local-store.js";
+import { createDefaultField, createLocalId, deleteDraft, recordRecentForm, saveDraft } from "../lib/local-store.js";
 import { publishForm } from "../lib/supabase.js";
 import { validateFormDefinition } from "../lib/validation.js";
 import { confirmDialog, createSwitch, el, mountContent, showModal } from "../ui/dom.js";
@@ -28,15 +28,19 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
     const root = el("div", { className: "stack-lg" });
     const fieldsListRoot = el("div", { className: "stack-md" });
 
-    let autosaveTimer = null;
-    const scheduleAutosave = () => {
-        if (autosaveTimer !== null) {
-            window.clearTimeout(autosaveTimer);
-        }
-        autosaveTimer = window.setTimeout(() => {
-            draft = saveDraft(currentUser.discordId, draft);
-        }, 400);
-    };
+    const serializeEditableState = (d) =>
+        JSON.stringify({
+            title: d.title ?? "",
+            description: d.description ?? "",
+            expiryDays: Number(d.expiryDays) || DEFAULT_EXPIRY_DAYS,
+            allowEdit: d.allowEdit !== false,
+            resultVisibility: d.resultVisibility,
+            fields: d.fields ?? [],
+        });
+
+    const initialSnapshot = serializeEditableState(draft);
+    const hasChanges = () => serializeEditableState(draft) !== initialSnapshot;
+    const scheduleAutosave = () => {};
 
     const normalizeDraftForPublish = () => {
         const cleanedFields = (draft.fields ?? []).map((f) => {
@@ -566,7 +570,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                 el("input", {
                     type: "text",
                     className: "ina-input",
-                    placeholder: "例: 週末ゲームの予定調整",
+                    placeholder: "このフォームのタイトル",
                     maxLength: MAX_FORM_TITLE_LENGTH,
                     value: draft.title ?? "",
                     onInput: (event) => {
@@ -581,7 +585,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                 el("label", { style: { fontSize: "var(--ina-text-xs)", fontWeight: "700" } }, "説明文・補足"),
                 el("textarea", {
                     className: "ina-textarea",
-                    placeholder: "回答者への案内や注意事項を記載できます",
+                    placeholder: "このフォームの説明",
                     maxLength: MAX_FORM_DESCRIPTION_LENGTH,
                     value: draft.description ?? "",
                     onInput: (event) => {
@@ -747,49 +751,83 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
 
     const actionBar = el(
         "div",
-        { className: "ina-container ina-container--compact row-between", style: { flexWrap: "wrap" } },
+        {
+            className: "ina-container ina-container--compact row-wrap",
+            style: { justifyContent: "flex-end" },
+        },
         el(
-            "div",
-            { className: "row-wrap" },
-            el(
-                "button",
-                {
-                    type: "button",
-                    className: "ina-btn ina-btn--ghost ina-btn--sm",
-                    onClick: onCancel,
-                },
-                "戻る",
-            ),
-            el(
-                "button",
-                {
-                    type: "button",
-                    className: "ina-btn ina-btn--tonal ina-btn--sm",
-                    onClick: () => {
-                        draft = saveDraft(currentUser.discordId, draft);
-                        showToast("一時保存しました。");
-                    },
-                },
-                "一時保存",
-            ),
+            "button",
+            {
+                type: "button",
+                className: "ina-btn ina-btn--tonal",
+                onClick: openPreviewModal,
+            },
+            createIcon("eye", 16),
+            el("span", {}, "プレビュー"),
         ),
-        el(
-            "div",
-            { className: "row-wrap" },
-            el(
-                "button",
-                {
-                    type: "button",
-                    className: "ina-btn ina-btn--tonal",
-                    onClick: openPreviewModal,
-                },
-                createIcon("eye", 16),
-                el("span", {}, "プレビュー"),
-            ),
-            publishBtn,
-        ),
+        publishBtn,
     );
 
     mountContent(root, basicSection, privacySection, elementsSection, actionBar);
-    return root;
+
+    const attemptClose = () => {
+        if (!hasChanges()) {
+            onCancel();
+            return;
+        }
+        let closeConfirm = () => {};
+        closeConfirm = showModal({
+            title: "未保存の内容があります",
+            narrow: true,
+            content: el(
+                "div",
+                { className: "stack-md" },
+                el(
+                    "p",
+                    { style: { margin: "0", whiteSpace: "pre-wrap" } },
+                    "このフォームは変更されました。一時保存しますか？",
+                ),
+                el(
+                    "div",
+                    { className: "ina-group ina-group--vertical" },
+                    el(
+                        "button",
+                        {
+                            type: "button",
+                            className: "ina-group-item ina-group-item--interactive choice-item",
+                            style: { justifyContent: "center", fontWeight: "700", fontSize: "var(--ina-text-sm)" },
+                            onClick: () => {
+                                const saved = saveDraft(currentUser.discordId, draft);
+                                recordRecentForm(currentUser.discordId, {
+                                    id: saved.localId,
+                                    title: saved.title || "無題のフォーム",
+                                    kind: "draft",
+                                    expiresAt: null,
+                                });
+                                closeConfirm();
+                                showToast("一時保存しました。");
+                                onCancel();
+                            },
+                        },
+                        "一時保存する",
+                    ),
+                    el(
+                        "button",
+                        {
+                            type: "button",
+                            className: "ina-group-item ina-group-item--interactive choice-item",
+                            style: { justifyContent: "center", fontWeight: "700", fontSize: "var(--ina-text-sm)" },
+                            onClick: () => {
+                                closeConfirm();
+                                onCancel();
+                            },
+                        },
+                        "変更を破棄して閉じる",
+                    )
+                ),
+            ),
+        });
+    };
+
+    return { element: root, attemptClose };
 };

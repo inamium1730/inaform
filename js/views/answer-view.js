@@ -1,5 +1,4 @@
 import { RESULT_VISIBILITY } from "../constants.js";
-import { recordRecentForm } from "../lib/local-store.js";
 import { fetchFormById, fetchMyResponse, submitResponse } from "../lib/supabase.js";
 import { formatDateTimeLabel, formatRelativeExpiry } from "../lib/time-utils.js";
 import { createMemberChip, el, mountContent } from "../ui/dom.js";
@@ -45,13 +44,6 @@ export const renderAnswerView = ({ formId, currentUser, onOpenResults, onGoHome 
             }
 
             const { form, creatorProfile } = loaded;
-            recordRecentForm(currentUser.discordId, {
-                id: form.id,
-                title: form.title,
-                kind: form.creatorDiscordId === currentUser.discordId ? "published" : "answered",
-                expiresAt: form.expiresAt,
-            });
-
             const existingResp = await fetchMyResponse(form.id, currentUser.discordId);
             const isCreator = form.creatorDiscordId === currentUser.discordId;
             const canViewResults =
@@ -180,7 +172,7 @@ export const renderAnswerView = ({ formId, currentUser, onOpenResults, onGoHome 
                                   "button",
                                   {
                                       type: "button",
-                                      className: "ina-btn ina-btn--ghost ina-btn--sm",
+                                      className: "ina-btn ina-btn--tonal",
                                       onClick: () => {
                                           isEditingExisting = false;
                                           renderFormPage();
