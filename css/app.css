@@ -15,6 +15,7 @@
     min-height: 0;
     overflow-y: auto;
     scrollbar-gutter: stable;
+    overscroll-behavior-x: none;
     overscroll-behavior-y: contain;
 }
 
