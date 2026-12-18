@@ -49,7 +49,7 @@ export const createDefaultField = (type) => {
         type,
         label: "",
         description: "",
-        required: false,
+        required: getStoredEditorDefaultRequired(),
     };
 
     if (type === FIELD_TYPES.DATE) {
@@ -59,7 +59,6 @@ export const createDefaultField = (type) => {
             allowMultiple: true,
             minDate: "",
             maxDate: "",
-            allowNone: true,
         };
     }
     if (type === FIELD_TYPES.SCHEDULE) {
@@ -187,7 +186,7 @@ export const createDraftFromTemplate = (templateId = "blank") => {
                     id: createLocalId("fld"),
                     type: FIELD_TYPES.SCHEDULE,
                     label: "参加可能な日時",
-                    description: "日付をタップして選択し、つまみで時間帯を調整してください",
+                    description: "日付をタップし、時間帯をスライドして選択してください",
                     required: true,
                     allowMultiple: true,
                     minDate: "",
@@ -221,7 +220,6 @@ export const createDraftFromTemplate = (templateId = "blank") => {
                     allowMultiple: true,
                     minDate: "",
                     maxDate: "",
-                    allowNone: true,
                 },
                 {
                     id: createLocalId("fld"),
@@ -365,6 +363,36 @@ export const setStoredMotionMode = (mode) => {
     document.documentElement.setAttribute("data-motion-effective", effective);
     try {
         window.localStorage.setItem(STORAGE_KEYS.MOTION, normalized);
+    } catch {
+        // 無視
+    }
+};
+
+/**
+ * エディタで質問追加時にデフォルトで必須にする設定を取得する。
+ * @returns {boolean}
+ */
+export const getStoredEditorDefaultRequired = () => {
+    try {
+        if (typeof window === "undefined") {
+            return false;
+        }
+        return window.localStorage.getItem(STORAGE_KEYS.EDITOR_DEFAULT_REQUIRED) === "true";
+    } catch {
+        return false;
+    }
+};
+
+/**
+ * エディタで質問追加時にデフォルトで必須にする設定を保存する。
+ * @param {boolean} enabled
+ */
+export const setStoredEditorDefaultRequired = (enabled) => {
+    try {
+        window.localStorage.setItem(
+            STORAGE_KEYS.EDITOR_DEFAULT_REQUIRED,
+            enabled ? "true" : "false",
+        );
     } catch {
         // 無視
     }

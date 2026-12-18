@@ -291,12 +291,8 @@ export const renderFormsView = ({
                         "div",
                         {
                             className: "form-list-item__main",
-                            style: { cursor: form.snapshot ? "pointer" : "default" },
-                            onClick: () => {
-                                if (form.snapshot) {
-                                    onOpenExpiredResults(form.id);
-                                }
-                            },
+                            style: { cursor: "pointer" },
+                            onClick: () => onOpenExpiredResults(form.id),
                         },
                         el("p", { className: "form-list-item__title" }, form.title),
                         el(

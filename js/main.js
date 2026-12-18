@@ -3,12 +3,15 @@ import {
     createDraftFromTemplate,
     createEmptyDraft,
     getDraftById,
+    getExpiredFormLocal,
+    getPublishedFormLocal,
+    getStoredEditorDefaultRequired,
     getStoredMood,
     getStoredMotionMode,
     getStoredTheme,
     reconcileExpiredForms,
     recordRecentForm,
-    saveDraft,
+    setStoredEditorDefaultRequired,
     setStoredMotionMode,
     applyAndStoreTheme,
     upsertPublishedForm,
@@ -26,13 +29,13 @@ import {
     subscribeAuthChanges,
     syncCurrentUserProfile,
 } from "./lib/supabase.js";
-import { el, mountContent, showModal } from "./ui/dom.js";
+import { createSwitch, el, mountContent, showModal } from "./ui/dom.js";
 import { initHoverRipple } from "./ui/hover-ripple.js";
 import { createIcon } from "./ui/icons.js";
 import { showToast } from "./ui/toast.js";
 import { renderAnswerView } from "./views/answer-view.js";
-import { renderBuilderView } from "./views/builder-view.js";
-import { openShareFormModal, renderFormsView } from "./views/forms-view.js";
+import { openFormWorkspaceScreen } from "./views/form-workspace-view.js";
+import { renderFormsView } from "./views/forms-view.js";
 import { renderHomeView } from "./views/home-view.js";
 import { renderLoginView } from "./views/login-view.js";
 import { renderResultsView } from "./views/results-view.js";
@@ -194,6 +197,8 @@ const pushScreen = ({ title, content, onBack }) => {
 
     window.history.pushState({ inaScreenDepth: depth }, "", window.location.href);
 
+    const titleEl = el("h1", { className: "app-header__title" }, title);
+
     const screenHeader = el(
         "header",
         { className: "app-header" },
@@ -219,7 +224,7 @@ const pushScreen = ({ title, content, onBack }) => {
                     },
                     createIcon("arrowLeft", 18),
                 ),
-                el("h1", { className: "app-header__title" }, title),
+                titleEl,
             ),
         ),
     );
@@ -246,44 +251,32 @@ const pushScreen = ({ title, content, onBack }) => {
         underlyingEl.classList.add("ina-screen--underneath");
         overlayEl.classList.add("is-active");
     });
+
+    return {
+        setTitle: (nextTitle) => {
+            titleEl.textContent = nextTitle;
+        },
+    };
 };
 
-const openBuilderScreen = (draftId, initialDraftObj = null) => {
+const openWorkspace = (mode, formData, initialTab = "overview") => {
     const user = appState.currentUser;
-    if (!user) {
+    if (!user || !formData) {
         return;
     }
     appState.isPopoverOpen = false;
-
-    const draft =
-        initialDraftObj ||
-        (draftId && getDraftById(user.discordId, draftId)) ||
-        createEmptyDraft();
-
-    let builderHandle = null;
-    builderHandle = renderBuilderView({
+    openFormWorkspaceScreen({
         currentUser: user,
-        initialDraft: draft,
-        onPublished: (publishedForm) => {
-            upsertPublishedForm(user.discordId, publishedForm);
-            recordRecentForm(user.discordId, {
-                id: publishedForm.id,
-                title: publishedForm.title,
-                kind: "published",
-                expiresAt: publishedForm.expiresAt,
-            });
-            navigate({ name: "forms" });
-            popScreen(() => {
-                openShareFormModal(publishedForm.id, publishedForm.title);
-            });
+        mode,
+        formData,
+        initialTab,
+        pushScreen,
+        popScreen,
+        onOpenWorkspace: (nextMode, nextData, nextTab = "overview") => {
+            openWorkspace(nextMode, nextData, nextTab);
         },
-        onCancel: () => popScreen(() => renderApp()),
-    });
-
-    pushScreen({
-        title: "フォームを作成",
-        content: builderHandle.element,
-        onBack: () => builderHandle?.attemptClose(),
+        onOpenAnswer: (formId) => navigate({ name: "answer", formId }),
+        onRefreshRoot: () => renderApp(),
     });
 };
 
@@ -320,6 +313,7 @@ const openSettingsModal = (initialTab = "account") => {
             heading: "体験",
             tabs: [
                 { id: "theme", label: "テーマ" },
+                { id: "editor", label: "エディタ" },
                 { id: "accessibility", label: "アクセシビリティ" },
             ],
         },
@@ -493,6 +487,30 @@ const openSettingsModal = (initialTab = "account") => {
                         { className: "ina-container" },
                         el("div", { className: "theme-grid" }, ...COLOR_THEMES.map(createColorThemeCard)),
                     ),
+                ),
+            );
+        }
+
+        if (tabId === "editor") {
+            return el(
+                "div",
+                { className: "ina-container" },
+                el(
+                    "div",
+                    { className: "setting-row", style: { padding: "4px 0" } },
+                    el(
+                        "div",
+                        {},
+                        el("div", { style: { fontWeight: "700", fontSize: "var(--ina-text-sm)" } }, "デフォルトで必須にする"),
+                        el("div", { className: "muted-text" }, "質問要素を追加したときに、最初から必須回答をONにします。"),
+                    ),
+                    createSwitch({
+                        checked: getStoredEditorDefaultRequired(),
+                        label: "デフォルトで必須にする",
+                        onChange: (next) => {
+                            setStoredEditorDefaultRequired(next);
+                        },
+                    }),
                 ),
             );
         }
@@ -945,10 +963,27 @@ const renderMainContent = () => {
     if (route.name === "forms") {
         return renderFormsView({
             currentUser: user,
-            onEditDraft: (draftId) => openBuilderScreen(draftId),
+            onEditDraft: (draftId) => {
+                const draft = getDraftById(user.discordId, draftId);
+                if (draft) {
+                    openWorkspace("draft", draft, "overview");
+                }
+            },
             onOpenAnswer: (formId) => navigate({ name: "answer", formId }),
-            onOpenResults: (formId) => navigate({ name: "results", formId }),
-            onOpenExpiredResults: (formId) => navigate({ name: "expired-results", formId }),
+            onOpenResults: (formId) => {
+                const pub = getPublishedFormLocal(user.discordId, formId);
+                if (pub) {
+                    openWorkspace("published", pub, "results");
+                } else {
+                    navigate({ name: "results", formId });
+                }
+            },
+            onOpenExpiredResults: (formId) => {
+                const exp = getExpiredFormLocal(user.discordId, formId);
+                if (exp) {
+                    openWorkspace("expired", exp, "results");
+                }
+            },
             onRefresh: () => renderApp(),
         });
     }
@@ -957,23 +992,33 @@ const renderMainContent = () => {
         currentUser: user,
         onCreateNew: (templateId = "blank") => {
             const draft = createDraftFromTemplate(templateId);
-            openBuilderScreen(null, draft);
+            openWorkspace("draft", draft, "overview");
         },
         onOpenRecent: (item) => {
             if (item.kind === "draft") {
                 const exists = getDraftById(user.discordId, item.id);
                 if (exists) {
-                    openBuilderScreen(item.id);
+                    openWorkspace("draft", exists, "overview");
                 } else {
                     showToast("この下書きはすでに削除または公開されています。", "warning");
                 }
                 return;
             }
             if (item.kind === "expired" || (item.expiresAt && Date.parse(item.expiresAt) <= Date.now())) {
-                navigate({ name: "expired-results", formId: item.id });
+                const exp = getExpiredFormLocal(user.discordId, item.id);
+                if (exp) {
+                    openWorkspace("expired", exp, "overview");
+                } else {
+                    showToast("期限切れフォームの履歴が見つかりません。", "warning");
+                }
                 return;
             }
-            navigate({ name: "results", formId: item.id });
+            const pub = getPublishedFormLocal(user.discordId, item.id);
+            if (pub) {
+                openWorkspace("published", pub, "overview");
+            } else {
+                navigate({ name: "results", formId: item.id });
+            }
         },
         onRefresh: () => renderApp(),
     });

@@ -121,11 +121,10 @@ export const validateAnswers = (fields, answers) => {
         const isRequired = Boolean(field.required);
 
         if (field.type === FIELD_TYPES.DATE) {
-            const noneSelected = Boolean(val?.none) && field.allowNone !== false;
             const dates = Array.isArray(val?.dates) ? val.dates : [];
-            if (!noneSelected && isRequired && dates.length === 0) {
+            if (isRequired && dates.length === 0) {
                 fieldErrors[field.id] = "日付を1つ以上選択してください。";
-            } else if (!noneSelected && dates.length > 0) {
+            } else if (dates.length > 0) {
                 const minMs = parseDateKey(field.minDate);
                 const maxMs = parseDateKey(field.maxDate);
                 for (const key of dates) {

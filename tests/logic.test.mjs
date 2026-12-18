@@ -3,11 +3,17 @@ import test from "node:test";
 import { analyzeScheduleOverlap, aggregateFormResponses } from "../js/lib/aggregator.js";
 import { getJapaneseHolidayName } from "../js/lib/japanese-holidays.js";
 import {
+    SLOT_MS,
+    SLOTS_PER_DAY,
     applyContinuousDeltaToRanges,
     computeSnappedRanges,
     computeZoomScaleX,
     countUniqueSelectedDays,
+    daySlotsToRanges,
+    hasSelectionOnDay,
     mergeOverlappingSelectionRanges,
+    rangesToDaySlots,
+    replaceDayInRanges,
     toggleDayInSelectionRanges,
     viewportToUnscaledPoint,
 } from "../js/lib/selection-utils.js";
@@ -132,11 +138,34 @@ test("validation: enforces 1-30 day expiry and field constraints", () => {
     assert.ok(validateFormDefinition({ ...baseValid, expiryDays: 31 }).length > 0);
     assert.ok(validateFormDefinition({ ...baseValid, expiryDays: 0 }).length > 0);
 
-    // date allowNone のとき none: true なら required でも合格
-    const okNone = validateAnswers(baseValid.fields, {
-        f1: { dates: [], none: true },
-    });
-    assert.equal(okNone.isValid, true);
+    // date / schedule は required: true なら未選択で不合格、required: false なら未選択で合格
+    assert.equal(
+        validateAnswers(baseValid.fields, {
+            f1: { dates: [], none: false },
+        }).isValid,
+        false,
+    );
+    assert.equal(
+        validateAnswers(
+            [{ id: "f1", type: "date", label: "参加日", required: false }],
+            { f1: { dates: [], none: false } },
+        ).isValid,
+        true,
+    );
+    assert.equal(
+        validateAnswers(
+            [{ id: "s1", type: "schedule", label: "日時", required: true }],
+            { s1: { ranges: [] } },
+        ).isValid,
+        false,
+    );
+    assert.equal(
+        validateAnswers(
+            [{ id: "s1", type: "schedule", label: "日時", required: false }],
+            { s1: { ranges: [] } },
+        ).isValid,
+        true,
+    );
 
     // 範囲外日付は拒否
     const outOfRange = validateAnswers(baseValid.fields, {
@@ -181,4 +210,48 @@ test("aggregator: computes schedule overlap ranking and date counts", () => {
     assert.equal(sum.d.rankedDates[0].count, 1);
     assert.equal(sum.d.noneRespondents.length, 1);
     assert.equal(sum.r.otherResponses[0].text, "自宅");
+});
+
+test("selection-utils: 30-minute timeline slot conversion and replacement", () => {
+    const d1 = parseDateKey("2026-12-20");
+    const d2 = parseDateKey("2026-12-21");
+    assert.ok(d1 !== null && d2 !== null);
+
+    // 09:00〜10:30 (slots 18, 19, 20) と 23:00〜24:00 (slots 46, 47)
+    const sampleRanges = [
+        { id: "r1", startMs: d1 + 18 * SLOT_MS, endMs: d1 + 21 * SLOT_MS },
+        { id: "r2", startMs: d1 + 46 * SLOT_MS, endMs: d1 + 48 * SLOT_MS },
+    ];
+    const slots = rangesToDaySlots(sampleRanges, d1);
+    assert.equal(slots.length, SLOTS_PER_DAY);
+    assert.deepEqual(
+        slots.map((val, idx) => (val ? idx : -1)).filter((idx) => idx >= 0),
+        [18, 19, 20, 46, 47],
+    );
+
+    let counter = 0;
+    const roundTrip = daySlotsToRanges(slots, d1, () => `rt-${++counter}`);
+    assert.equal(roundTrip.length, 2);
+    assert.equal(roundTrip[0].startMs, d1 + 18 * SLOT_MS);
+    assert.equal(roundTrip[0].endMs, d1 + 21 * SLOT_MS);
+    assert.equal(roundTrip[1].startMs, d1 + 46 * SLOT_MS);
+    assert.equal(roundTrip[1].endMs, d1 + 48 * SLOT_MS);
+
+    assert.equal(hasSelectionOnDay(sampleRanges, d1), true);
+    assert.equal(hasSelectionOnDay(sampleRanges, d2), false);
+
+    // allowMultiple: true は他日の区間を保持しつつ対象日のみ更新
+    const d2Slots = new Array(SLOTS_PER_DAY).fill(false);
+    d2Slots[24] = true;
+    d2Slots[25] = true;
+    const updatedMulti = replaceDayInRanges(sampleRanges, d2, d2Slots, true, () => `m-${++counter}`);
+    assert.equal(hasSelectionOnDay(updatedMulti, d1), true);
+    assert.equal(hasSelectionOnDay(updatedMulti, d2), true);
+    assert.equal(updatedMulti.length, 3);
+
+    // allowMultiple: false は単一連続区間のみ残す
+    const updatedSingle = replaceDayInRanges(updatedMulti, d2, d2Slots, false, () => `s-${++counter}`);
+    assert.equal(updatedSingle.length, 1);
+    assert.equal(hasSelectionOnDay(updatedSingle, d1), false);
+    assert.equal(hasSelectionOnDay(updatedSingle, d2), true);
 });

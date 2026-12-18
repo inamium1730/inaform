@@ -159,9 +159,20 @@ export const aggregateFormResponses = (form, responses) => {
 
         if (field.type === FIELD_TYPES.SCHEDULE) {
             const entries = [];
+            const noneRespondents = [];
+            let respondedCount = 0;
+
             for (const resp of safeResponses) {
                 const ans = resp.answers?.[field.id];
-                const ranges = Array.isArray(ans?.ranges)
+                if (!ans) {
+                    continue;
+                }
+                if (ans.none) {
+                    respondedCount += 1;
+                    noneRespondents.push(resp.respondentDiscordId);
+                    continue;
+                }
+                const ranges = Array.isArray(ans.ranges)
                     ? ans.ranges.filter(
                           (r) =>
                               typeof r?.startMs === "number" &&
@@ -171,6 +182,7 @@ export const aggregateFormResponses = (form, responses) => {
                       )
                     : [];
                 if (ranges.length > 0) {
+                    respondedCount += 1;
                     entries.push({
                         discordId: resp.respondentDiscordId,
                         ranges,
@@ -181,7 +193,8 @@ export const aggregateFormResponses = (form, responses) => {
             const { candidates, daySummary } = analyzeScheduleOverlap(entries);
             summaryByField[field.id] = {
                 type: field.type,
-                respondedCount: entries.length,
+                respondedCount,
+                noneRespondents,
                 candidates,
                 daySummary: Array.from(daySummary.entries()).map(([dayMs, info]) => ({
                     dayMs,

@@ -410,12 +410,104 @@
 }
 
 /* ビルダー要素カード */
+.field-card {
+    position: relative;
+    padding-top: var(--ina-s-3);
+    transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.field-card--preview {
+    cursor: pointer;
+}
+
+.field-card--dragging {
+    z-index: 60;
+    opacity: 0.94;
+}
+
+.field-card__drag-handle {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 18px;
+    border-radius: var(--ina-radius-pill);
+    background-color: transparent;
+    color: var(--ina-on-primary-muted);
+    cursor: grab;
+    touch-action: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.field-card:hover .field-card__drag-handle,
+.field-card:focus-within .field-card__drag-handle,
+.field-card--editing .field-card__drag-handle,
+.field-card--dragging .field-card__drag-handle {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.field-card__drag-handle:hover {
+    color: var(--ina-on-primary);
+    background-color: var(--ina-control-tone);
+}
+
+.field-card--dragging .field-card__drag-handle {
+    cursor: grabbing;
+    color: var(--ina-on-primary);
+}
+
 .field-card__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: var(--ina-s-1);
     margin-bottom: var(--ina-s-2);
+}
+
+.field-card__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ina-s-4);
+}
+
+.field-card__divider {
+    width: 1px;
+    height: var(--ina-s-3);
+    background-color: var(--ina-on-primary-muted);
+    opacity: 0.28;
+    flex-shrink: 0;
+    margin: 0 var(--ina-s-2);
+}
+
+.field-card__required-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ina-s-1);
+    font-size: var(--ina-text-xs);
+    font-weight: 700;
+    color: var(--ina-on-primary);
+}
+
+.field-preview__control {
+    pointer-events: none;
+    user-select: none;
+}
+
+.field-preview__control .ina-btn,
+.field-preview__control .ina-icon-btn,
+.field-preview__control .ina-group-item,
+.field-preview__control .ina-input,
+.field-preview__control .ina-textarea,
+.field-preview__control .ina-select {
+    opacity: 0.45;
 }
 
 .field-option-row {
@@ -445,13 +537,12 @@
 }
 
 .date-cell {
-    min-height: 52px;
+    position: relative;
+    min-height: 56px;
     padding: 6px 4px;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
     font-size: var(--ina-text-sm);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -470,167 +561,164 @@
     color: var(--ina-on-secondary);
 }
 
-.date-cell__sub {
-    font-size: 9px;
-    font-weight: 600;
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    opacity: 0.8;
-}
-
-/* スケジュールカレンダー（inacalendar 再現：つまみドラッグ + 5倍ズーム24時間定規） */
-.schedule-canvas-wrap {
-    position: relative;
-    overflow-x: clip;
-    padding: 28px 20px 4px;
-    margin: -28px -20px -4px;
-}
-
-.schedule-canvas {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ina-s-3);
-    transform-origin: left top;
-}
-
-.schedule-day-cell {
-    position: relative;
-    min-height: 82px;
-    padding: 8px 6px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    user-select: none;
-    touch-action: pan-y;
-    cursor: pointer;
-}
-
-.schedule-day-cell--disabled {
-    opacity: 0.28;
-    pointer-events: none;
-}
-
-.schedule-day-cell--today-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: var(--ina-radius-pill);
-    background-color: var(--ina-secondary);
-    color: var(--ina-on-secondary);
-}
-
-.schedule-range-bar {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    z-index: 4;
-    pointer-events: none;
-    background-color: var(--ina-secondary);
-    opacity: 0.22;
-}
-
-.schedule-range-bar--cap-left {
-    border-top-left-radius: var(--ina-radius-sm);
-    border-bottom-left-radius: var(--ina-radius-sm);
-}
-
-.schedule-range-bar--cap-right {
-    border-top-right-radius: var(--ina-radius-sm);
-    border-bottom-right-radius: var(--ina-radius-sm);
-}
-
-.schedule-handle {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    z-index: 12;
-    width: 24px;
-    transform: translateX(-50%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: ew-resize;
-    touch-action: none;
-    padding: 0;
-}
-
-.schedule-handle__bar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 10px;
-    height: 100%;
-    background-color: var(--ina-secondary);
-    color: var(--ina-on-secondary);
-}
-
-.schedule-handle__bar--start {
-    border-top-left-radius: var(--ina-radius-xs);
-    border-bottom-left-radius: var(--ina-radius-xs);
-}
-
-.schedule-handle__bar--end {
-    border-top-right-radius: var(--ina-radius-xs);
-    border-bottom-right-radius: var(--ina-radius-xs);
-}
-
-.schedule-handle__grip {
-    width: 2px;
-    height: 18px;
-    border-radius: 2px;
-    background-color: currentColor;
-}
-
-.schedule-handle__pill {
-    position: absolute;
-    top: -24px;
-    left: 50%;
-    transform: translateX(-50%);
-    padding: 3px 7px;
-    border-radius: var(--ina-radius-xs);
-    background-color: var(--ina-secondary);
-    color: var(--ina-on-secondary);
-    font-size: 11px;
-    font-weight: 800;
+.date-cell__day {
     line-height: 1;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-    pointer-events: none;
 }
 
-.schedule-ruler {
+.date-cell__today {
     position: absolute;
-    inset: 0;
-    z-index: 3;
+    top: 3px;
+    left: 3px;
+    right: 3px;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    opacity: 0.85;
     pointer-events: none;
-    overflow: hidden;
 }
 
-.schedule-ruler__labels {
+.date-cell__sub {
     position: absolute;
     left: 3px;
     right: 3px;
     bottom: 3px;
-    display: flex;
-    justify-content: space-between;
+    text-align: center;
     font-size: 9px;
+    line-height: 1.1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+    pointer-events: none;
+}
+
+/* スケジュールタイムライン（30分単位・スライド塗り選択） */
+.timeline-toolbar {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-align: center;
+    color: var(--ina-on-primary);
+}
+
+.timeline-toolbar__weekday {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--ina-on-primary-muted);
+}
+
+.timeline-toolbar--holiday,
+.timeline-toolbar--holiday .timeline-toolbar__weekday {
+    color: var(--ina-error);
+}
+
+.timeline-toolbar__date {
+    font-size: var(--ina-text-sm);
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.timeline-toolbar__holiday {
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.1;
+    opacity: 0.85;
+}
+
+.timeline-board {
+    width: min(100%, calc(100% / var(--ina-phi) + 48px));
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    column-gap: var(--ina-s-2h);
+    row-gap: var(--ina-s-1);
+    align-items: stretch;
+}
+
+.timeline-labels {
+    grid-column: 1;
+    display: grid;
+    grid-template-rows: repeat(24, 44px);
+    gap: 0;
+    touch-action: pan-y;
+}
+
+.timeline-label {
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-top: 2px;
+    font-size: 11px;
     font-weight: 700;
     line-height: 1;
     font-variant-numeric: tabular-nums;
     color: var(--ina-on-primary-muted);
 }
 
-.schedule-chip {
+.timeline-track-wrap {
+    grid-column: 2;
+    position: relative;
+}
+
+.timeline-track {
+    display: grid;
+    grid-template-rows: repeat(48, 22px);
+    gap: 0;
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+}
+
+.timeline-slot {
+    margin: 1px 0;
+    border-radius: var(--ina-radius-xs);
+    background-color: var(--ina-item-tone);
+}
+
+.timeline-slot:nth-child(2n) {
+    margin-bottom: 2px;
+}
+
+@media (hover: hover) {
+    .timeline-slot:hover {
+        background-color: var(--ina-hover-tone);
+    }
+}
+
+.timeline-checks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.timeline-selection-block {
+    position: absolute;
+    left: 0;
+    right: 0;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--ina-s-1);
-    padding: var(--ina-s-1h) var(--ina-s-2);
+    justify-content: center;
+    border-radius: var(--ina-radius-sm);
+    background-color: var(--ina-secondary);
+    color: var(--ina-on-secondary);
+    pointer-events: none;
+}
+
+.timeline-block-delete {
+    position: absolute;
+    left: calc(100% + var(--ina-s-2h));
+    transform: translateY(-50%);
+    color: var(--ina-error-on-surface);
+    pointer-events: auto;
 }
 
 /* 集計結果バー（2色トーンのみ） */
@@ -722,10 +810,6 @@
     }
     .app-tabs-wrap {
         padding: var(--ina-s-1h) var(--ina-s-2) 0;
-    }
-    .schedule-day-cell {
-        min-height: 70px;
-        padding: 6px 4px;
     }
 }
 

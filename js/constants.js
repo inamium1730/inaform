@@ -25,6 +25,7 @@ export const STORAGE_KEYS = Object.freeze({
     MOOD: "inaform:mood",
     THEME: "inaform:theme",
     MOTION: "inaform:motion",
+    EDITOR_DEFAULT_REQUIRED: "inaform:editor-default-required",
     PENDING_AUTH_QUERY: "inaform:pending-auth-query",
     DRAFTS_PREFIX: "inaform:drafts:",
     PUBLISHED_PREFIX: "inaform:published:",

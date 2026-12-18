@@ -2,50 +2,43 @@ import { WEEKDAY_LABELS } from "../constants.js";
 import { getJapaneseHolidayByMs } from "../lib/japanese-holidays.js";
 import {
     formatDateKey,
-    formatDateKeyShort,
     formatMonthHeading,
     getLocalDayStartMs,
     getMonthGridDays,
     parseDateKey,
 } from "../lib/time-utils.js";
-import { el, mountContent } from "./dom.js";
+import { el, mountContent, showModal } from "./dom.js";
 import { createIcon } from "./icons.js";
 
 /**
- * `date` 要素用の月間カレンダー日付ピッカーを生成する。
+ * 日付質問・スケジュール質問で共通利用する月間カレンダーコンポーネントを生成する。
  * @param {{
- *   field: object,
- *   value: { dates: string[], none: boolean },
+ *   initialYear: number,
+ *   initialMonth: number,
+ *   minMs?: number,
+ *   maxMs?: number | null,
  *   readOnly?: boolean,
- *   onChange: (nextValue: { dates: string[], none: boolean }) => void
+ *   isDaySelected: (key: string, dayMs: number) => boolean,
+ *   onSelectDay: (key: string, dayMs: number) => void
  * }} options
- * @returns {HTMLElement}
+ * @returns {{ element: HTMLElement, render: () => void }}
  */
-export const createDatePicker = ({ field, value, readOnly = false, onChange }) => {
-    const todayMs = getLocalDayStartMs(Date.now());
-    const parsedMinMs = parseDateKey(field.minDate);
-    const minMs = parsedMinMs !== null ? parsedMinMs : Number.NEGATIVE_INFINITY;
-    const maxMs = parseDateKey(field.maxDate);
-    const allowMultiple = Boolean(field.allowMultiple);
-    const allowNone = field.allowNone !== false;
+export const createMonthCalendar = ({
+    initialYear,
+    initialMonth,
+    minMs = Number.NEGATIVE_INFINITY,
+    maxMs = null,
+    readOnly = false,
+    isDaySelected,
+    onSelectDay,
+}) => {
+    let viewYear = initialYear;
+    let viewMonth = initialMonth;
 
-    let selectedDates = Array.isArray(value?.dates) ? [...value.dates] : [];
-    let noneChecked = Boolean(value?.none) && allowNone;
-
-    const initialBase = new Date(parsedMinMs !== null ? parsedMinMs : todayMs);
-    let viewYear = initialBase.getFullYear();
-    let viewMonth = initialBase.getMonth();
-
-    const root = el("div", { className: "stack-sm" });
-
-    const emit = () => {
-        onChange({
-            dates: [...selectedDates].sort(),
-            none: noneChecked,
-        });
-    };
+    const element = el("div", { className: "stack-sm" });
 
     const render = () => {
+        const todayMs = getLocalDayStartMs(Date.now());
         const monthHeading = formatMonthHeading(viewYear, viewMonth);
         const days = getMonthGridDays(viewYear, viewMonth);
 
@@ -114,9 +107,9 @@ export const createDatePicker = ({ field, value, readOnly = false, onChange }) =
                 const outOfRange =
                     !isCurrentMonth ||
                     dayMs < minMs ||
-                    (maxMs !== null && dayMs > maxMs) ||
-                    noneChecked;
-                const isSelected = selectedDates.includes(key) && !noneChecked;
+                    (maxMs !== null && dayMs > maxMs);
+                const selected = isCurrentMonth && Boolean(isDaySelected(key, dayMs));
+                const isToday = isCurrentMonth && dayMs === todayMs;
 
                 const cornerClass = [
                     index === 0 ? "ina-corner-tl" : "",
@@ -144,7 +137,7 @@ export const createDatePicker = ({ field, value, readOnly = false, onChange }) =
                             "ina-group-item ina-group-item--interactive date-cell",
                             cornerClass,
                             outOfRange ? "date-cell--disabled" : "",
-                            isSelected ? "ina-group-item--selected date-cell--selected" : "",
+                            selected ? "ina-group-item--selected date-cell--selected" : "",
                             isSundayOrHoliday ? "date-cell--holiday" : "",
                         ]
                             .filter(Boolean)
@@ -153,101 +146,143 @@ export const createDatePicker = ({ field, value, readOnly = false, onChange }) =
                             if (readOnly || outOfRange) {
                                 return;
                             }
-                            if (allowMultiple) {
-                                if (selectedDates.includes(key)) {
-                                    selectedDates = selectedDates.filter((x) => x !== key);
-                                } else {
-                                    selectedDates = [...selectedDates, key].sort();
-                                }
-                            } else {
-                                selectedDates = selectedDates.includes(key) ? [] : [key];
-                            }
-                            emit();
-                            render();
+                            onSelectDay(key, dayMs);
                         },
                     },
-                    el("span", {}, String(d.getDate())),
+                    isToday ? el("span", { className: "date-cell__today" }, "今日") : null,
+                    el("span", { className: "date-cell__day" }, String(d.getDate())),
                     holidayName ? el("span", { className: "date-cell__sub" }, holidayName) : null,
                 );
             }),
         );
 
-        const chips =
-            !noneChecked && selectedDates.length > 0
-                ? el(
-                      "div",
-                      { className: "row-wrap", style: { marginTop: "8px" } },
-                      ...selectedDates.map((key) =>
-                          el(
-                              "span",
-                              { className: "ina-badge ina-badge--accent" },
-                              formatDateKeyShort(key),
-                              !readOnly
-                                  ? el(
-                                        "button",
-                                        {
-                                            type: "button",
-                                            "aria-label": `${key} を解除`,
-                                            style: { display: "inline-flex", padding: "0" },
-                                            onClick: () => {
-                                                selectedDates = selectedDates.filter((x) => x !== key);
-                                                emit();
-                                                render();
-                                            },
-                                        },
-                                        createIcon("close", 12),
-                                    )
-                                  : null,
-                          ),
-                      ),
-                  )
-                : el(
-                      "p",
-                      { className: "muted-text", style: { margin: "6px 0 0" } },
-                      noneChecked
-                          ? "「該当する日がない」が選択されています。"
-                          : allowMultiple
-                            ? "カレンダーから日付を複数選択できます。"
-                            : "カレンダーから日付を1つ選択してください。",
-                  );
-
-        const noneToggle = allowNone
-            ? el(
-                  "button",
-                  {
-                      type: "button",
-                      disabled: readOnly,
-                      className: `ina-group-item ina-group-item--interactive choice-item${noneChecked ? " ina-group-item--selected" : ""}`,
-                      style: { borderRadius: "var(--ina-radius-lg)", marginTop: "6px" },
-                      onClick: () => {
-                          if (readOnly) {
-                              return;
-                          }
-                          noneChecked = !noneChecked;
-                          if (noneChecked) {
-                              selectedDates = [];
-                          }
-                          emit();
-                          render();
-                      },
-                  },
-                  el(
-                      "span",
-                      { className: "choice-indicator choice-indicator--checkbox" },
-                      noneChecked ? createIcon("check", 14) : null,
-                  ),
-                  el("span", { style: { fontWeight: "600", fontSize: "var(--ina-text-sm)" } }, "該当する日がない"),
-              )
-            : null;
-
-        mountContent(
-            root,
-            el("div", { className: "stack-sm" }, header, weekdayRow, grid),
-            chips,
-            noneToggle,
-        );
+        mountContent(element, header, weekdayRow, grid);
     };
 
     render();
+    return { element, render };
+};
+
+/**
+ * `date` 要素用のモーダル式日付ピッカーを生成する。
+ * @param {{
+ *   field: object,
+ *   value: { dates: string[], none: boolean },
+ *   readOnly?: boolean,
+ *   onChange: (nextValue: { dates: string[], none: boolean }) => void
+ * }} options
+ * @returns {HTMLElement}
+ */
+export const createDatePicker = ({ field, value, readOnly = false, onChange }) => {
+    const todayMs = getLocalDayStartMs(Date.now());
+    const parsedMinMs = parseDateKey(field.minDate);
+    const minMs = parsedMinMs !== null ? parsedMinMs : Number.NEGATIVE_INFINITY;
+    const maxMs = parseDateKey(field.maxDate);
+    const allowMultiple = Boolean(field.allowMultiple);
+
+    let selectedDates = Array.isArray(value?.dates) ? [...value.dates] : [];
+
+    const root = el("div", { className: "stack-sm" });
+
+    const emit = () => {
+        onChange({
+            dates: [...selectedDates].sort(),
+            none: false,
+        });
+    };
+
+    const openDateModal = () => {
+        if (readOnly) {
+            return;
+        }
+        let draftDates = [...selectedDates];
+
+        const firstSelectedMs = draftDates.length > 0 ? parseDateKey(draftDates[0]) : null;
+        const baseMs = firstSelectedMs ?? (parsedMinMs !== null ? parsedMinMs : todayMs);
+        const baseDate = new Date(baseMs);
+
+        const calendar = createMonthCalendar({
+            initialYear: baseDate.getFullYear(),
+            initialMonth: baseDate.getMonth(),
+            minMs,
+            maxMs,
+            readOnly: false,
+            isDaySelected: (key) => draftDates.includes(key),
+            onSelectDay: (key) => {
+                if (allowMultiple) {
+                    if (draftDates.includes(key)) {
+                        draftDates = draftDates.filter((x) => x !== key);
+                    } else {
+                        draftDates = [...draftDates, key].sort();
+                    }
+                } else {
+                    draftDates = draftDates.includes(key) ? [] : [key];
+                }
+                calendar.render();
+            },
+        });
+
+        let closeModal = () => { };
+        closeModal = showModal({
+            title: field.label || "日付を選択",
+            subtitle: allowMultiple
+                ? "日付を1つ以上選択してください"
+                : "日付を1つ選択してください",
+            content: calendar.element,
+            footer: [
+                el(
+                    "button",
+                    {
+                        type: "button",
+                        className: "ina-btn ina-btn--tonal",
+                        onClick: () => closeModal(),
+                    },
+                    "キャンセル",
+                ),
+                el(
+                    "button",
+                    {
+                        type: "button",
+                        className: "ina-btn ina-btn--primary",
+                        onClick: () => {
+                            selectedDates = [...draftDates].sort();
+                            emit();
+                            renderSummary();
+                            closeModal();
+                        },
+                    },
+                    "決定",
+                ),
+            ],
+        });
+    };
+
+    const renderSummary = () => {
+        const triggerBtn = el(
+            "button",
+            {
+                type: "button",
+                className: "ina-btn ina-btn--tonal",
+                disabled: readOnly,
+                style: { width: "100%" },
+                onClick: readOnly ? undefined : openDateModal,
+            },
+            createIcon("calendar", 17),
+            el("span", {}, "日付を選択"),
+        );
+
+        const statusText =
+            selectedDates.length > 0
+                ? `${selectedDates.length}日選択されました`
+                : "まだ日付が選択されていません";
+
+        mountContent(
+            root,
+            triggerBtn,
+            el("p", { className: "muted-text", style: { margin: "0" } }, statusText),
+        );
+    };
+
+    renderSummary();
     return root;
 };

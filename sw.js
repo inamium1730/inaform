@@ -1,4 +1,4 @@
-const CACHE_VERSION = "inaform-shell-v3";
+const CACHE_VERSION = "inaform-shell-v4";
 
 const SHELL_ASSETS = [
     "./",
@@ -31,6 +31,7 @@ const SHELL_ASSETS = [
     "./js/views/login-view.js",
     "./js/views/home-view.js",
     "./js/views/forms-view.js",
+    "./js/views/form-workspace-view.js",
     "./js/views/builder-view.js",
     "./js/views/answer-view.js",
     "./js/views/results-view.js",

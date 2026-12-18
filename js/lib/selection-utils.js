@@ -280,3 +280,114 @@ export const viewportToUnscaledPoint = (clientX, clientY, canvasLeft0, translate
 export const computeZoomOriginTranslateX = (originLocalX, scaleX, panX) => {
     return originLocalX * (1 - scaleX) + panX;
 };
+
+export const SLOT_MS = 30 * 60 * 1000;
+export const SLOTS_PER_DAY = 48;
+
+/**
+ * 指定日の選択区間配列を48個の30分スロット（00:00〜24:00）の真偽値配列へ変換する。
+ * @param {Array<{id?: string, startMs: number, endMs: number}>} ranges
+ * @param {number} dayStartMs
+ * @returns {boolean[]}
+ */
+export const rangesToDaySlots = (ranges, dayStartMs) => {
+    const safeRanges = Array.isArray(ranges) ? ranges : [];
+    const slots = new Array(SLOTS_PER_DAY).fill(false);
+    for (let i = 0; i < SLOTS_PER_DAY; i += 1) {
+        const slotStart = dayStartMs + i * SLOT_MS;
+        const slotEnd = slotStart + SLOT_MS;
+        slots[i] = safeRanges.some((r) => r.startMs < slotEnd && r.endMs > slotStart);
+    }
+    return slots;
+};
+
+/**
+ * 48個の30分スロット配列から連続区間配列を生成する。
+ * @param {boolean[]} slots
+ * @param {number} dayStartMs
+ * @param {() => string} [createId]
+ * @returns {Array<{id: string, startMs: number, endMs: number}>}
+ */
+export const daySlotsToRanges = (
+    slots,
+    dayStartMs,
+    createId = () => `sel-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+) => {
+    const ranges = [];
+    let runStart = null;
+    for (let i = 0; i <= SLOTS_PER_DAY; i += 1) {
+        const active = i < SLOTS_PER_DAY && Boolean(slots[i]);
+        if (active && runStart === null) {
+            runStart = i;
+        } else if (!active && runStart !== null) {
+            ranges.push({
+                id: createId(),
+                startMs: dayStartMs + runStart * SLOT_MS,
+                endMs: dayStartMs + i * SLOT_MS,
+            });
+            runStart = null;
+        }
+    }
+    return ranges;
+};
+
+/**
+ * 指定日の30分スロット選択結果で既存区間配列を更新する。
+ * @param {Array<{id: string, startMs: number, endMs: number}>} ranges
+ * @param {number} dayStartMs
+ * @param {boolean[]} slots
+ * @param {boolean} allowMultiple
+ * @param {() => string} [createId]
+ * @returns {Array<{id: string, startMs: number, endMs: number}>}
+ */
+export const replaceDayInRanges = (
+    ranges,
+    dayStartMs,
+    slots,
+    allowMultiple,
+    createId = () => `sel-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+) => {
+    const dayEndMs = dayStartMs + SLOTS_PER_DAY * SLOT_MS;
+    const dayRanges = daySlotsToRanges(slots, dayStartMs, createId);
+
+    if (!allowMultiple) {
+        return dayRanges.length > 0 ? [dayRanges[0]] : [];
+    }
+
+    const preserved = [];
+    for (const range of Array.isArray(ranges) ? ranges : []) {
+        if (range.endMs <= dayStartMs || range.startMs >= dayEndMs) {
+            preserved.push(range);
+            continue;
+        }
+        if (range.startMs < dayStartMs) {
+            preserved.push({
+                id: range.id,
+                startMs: range.startMs,
+                endMs: dayStartMs,
+            });
+        }
+        if (range.endMs > dayEndMs) {
+            preserved.push({
+                id: range.startMs < dayStartMs ? createId() : range.id,
+                startMs: dayEndMs,
+                endMs: range.endMs,
+            });
+        }
+    }
+
+    return mergeOverlappingSelectionRanges([...preserved, ...dayRanges]);
+};
+
+/**
+ * 指定日に1つでも選択区間が重なっているかを返す。
+ * @param {Array<{startMs: number, endMs: number}>} ranges
+ * @param {number} dayStartMs
+ * @returns {boolean}
+ */
+export const hasSelectionOnDay = (ranges, dayStartMs) => {
+    const dayEndMs = dayStartMs + SLOTS_PER_DAY * SLOT_MS;
+    return (Array.isArray(ranges) ? ranges : []).some(
+        (range) => range.startMs < dayEndMs && range.endMs > dayStartMs,
+    );
+};

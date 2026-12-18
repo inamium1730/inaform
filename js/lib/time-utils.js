@@ -126,7 +126,7 @@ export const formatMonthHeading = (year, monthIndex) => {
 export const formatShortDate = (ms) => {
     const date = new Date(ms);
     const weekdayLabel = WEEKDAY_LABELS[date.getDay()] ?? "";
-    return `${date.getMonth() + 1}/${date.getDate()}(${weekdayLabel})`;
+    return `${date.getMonth() + 1}月 ${date.getDate()}日 ${weekdayLabel}曜日`;
 };
 
 /**

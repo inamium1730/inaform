@@ -101,7 +101,6 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                     "div",
                     { className: "row-wrap", style: { marginTop: "10px" } },
                     el("span", { className: "ina-badge" }, `有効期限: ${normalized.expiryDays}日間`),
-                    el("span", { className: "ina-badge" }, "1人1回答まで"),
                     el(
                         "span",
                         { className: "ina-badge" },
