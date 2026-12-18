@@ -59,6 +59,7 @@
     --ina-tone-2: #1f1f25;
     --ina-tone-3: #2a2a32;
     --ina-tone-4: #363640;
+    --ina-tone-5: color-mix(in srgb, var(--ina-tone-4) 84%, var(--ina-on-primary));
     --ina-tone-hover: rgba(255, 255, 255, 0.08);
     --ina-tone-active-soft: rgba(255, 255, 255, 0.14);
     --ina-scrim: rgba(0, 0, 0, 0.68);
@@ -71,6 +72,10 @@
     --ina-toast-warning-fg: #ffe3a3;
     --ina-toast-error-bg: rgba(242, 92, 102, 0.24);
     --ina-toast-error-fg: #ffc4c8;
+
+    /* トランジション共通定義 */
+    --ina-tone-transition: background-color 140ms ease, color 140ms ease;
+    --ina-overlay-step: color-mix(in srgb, var(--ina-on-primary) 10%, transparent);
 
     /* 現在の表面コンテキスト変数（デフォルトは Depth 0 上） */
     --ina-surface-bg: var(--ina-tone-0);
@@ -264,7 +269,7 @@ a {
     color: var(--ina-on-primary);
     border-radius: var(--ina-radius-sm);
     --ina-control-tone: var(--ina-tone-2);
-    transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease, transform 120ms ease;
+    transition: opacity 140ms ease, transform 120ms ease;
 }
 
 .ina-container .ina-group-item,
@@ -277,19 +282,94 @@ a {
     --ina-control-tone: var(--ina-tone-4);
 }
 
+/* =========================================================
+ * ホバーリップル（全インタラクティブ要素共通：開始地点から縁ぼかしリップル）
+ * isolation: isolate + z-index: -1 により、子要素がテキストノードのみでも文字が隠れない
+ * ========================================================= */
+.ina-group-item--interactive,
+.ina-btn,
+.ina-icon-btn,
+.ina-dropdown__trigger,
+.template-card,
+.theme-card,
+.user-pill {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    --ina-ripple-color: var(--ina-hover-tone);
+}
+
+.ina-btn--tonal {
+    --ina-ripple-color: var(--ina-tone-active-soft);
+}
+
+.ina-btn--ghost,
+.ina-icon-btn {
+    --ina-ripple-color: var(--ina-tone-hover);
+}
+
+.user-pill {
+    --ina-ripple-color: var(--ina-tone-2);
+}
+
+.ina-group-item--selected,
+.app-tab--active,
+.ina-btn--primary,
+.ina-btn--danger,
+.ina-btn--warning,
+.template-card--accent,
+.theme-card--selected {
+    --ina-ripple-color: rgba(128, 128, 128, 0.18);
+}
+
+.ina-group-item--interactive::before,
+.ina-btn::before,
+.ina-icon-btn::before,
+.ina-dropdown__trigger::before,
+.template-card::before,
+.theme-card::before,
+.user-pill::before {
+    content: "";
+    position: absolute;
+    left: var(--ripple-x, 50%);
+    top: var(--ripple-y, 50%);
+    width: calc(var(--ripple-r, 140px) * 2);
+    height: calc(var(--ripple-r, 140px) * 2);
+    border-radius: 9999px;
+    pointer-events: none;
+    z-index: -1;
+    background: radial-gradient(
+        circle closest-side,
+        var(--ina-ripple-color) 58%,
+        transparent 100%
+    );
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    transition:
+        opacity 180ms ease-out,
+        transform 0ms linear 180ms;
+}
+
+.ina-group-item--interactive:not(:disabled):hover::before,
+.ina-btn:not(:disabled):hover::before,
+.ina-icon-btn:not(:disabled):hover::before,
+.ina-dropdown__trigger:not(:disabled):hover::before,
+.template-card:not(:disabled):hover::before,
+.theme-card:not(:disabled):hover::before,
+.user-pill:not(:disabled):hover::before {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+    transition:
+        transform 320ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+        opacity 200ms ease-out;
+}
+
 .ina-group-item--interactive:not(.ina-group-item--selected):hover {
-    background-color: var(--ina-hover-tone);
-    --ina-control-tone: var(--ina-tone-3);
+    background-color: var(--ina-item-tone);
 }
 
-.ina-container .ina-group-item--interactive:not(.ina-group-item--selected):hover,
-.ina-modal-panel .ina-group-item--interactive:not(.ina-group-item--selected):hover {
-    --ina-control-tone: var(--ina-tone-4);
-}
-
-.ina-container .ina-container .ina-group-item--interactive:not(.ina-group-item--selected):hover,
-.ina-modal-panel .ina-container .ina-group-item--interactive:not(.ina-group-item--selected):hover {
-    --ina-control-tone: var(--ina-tone-3);
+.ina-group-item .ina-badge:not(.ina-badge--accent):not(.ina-badge--warning):not(.ina-badge--error) {
+    background-color: var(--ina-overlay-step);
 }
 
 .ina-group-item--selected {
@@ -300,7 +380,6 @@ a {
 .ina-group-item--selected.ina-group-item--interactive:hover {
     background-color: var(--ina-secondary);
     color: var(--ina-on-secondary);
-    opacity: 0.92;
 }
 
 /* 垂直グループの外角丸 */
@@ -370,26 +449,14 @@ a {
     color: var(--ina-on-secondary);
 }
 
-.ina-btn--primary:hover:not(:disabled) {
-    opacity: 0.88;
-}
-
 .ina-btn--tonal {
     background-color: var(--ina-control-tone);
     color: var(--ina-on-primary);
 }
 
-.ina-btn--tonal:hover:not(:disabled) {
-    background-color: var(--ina-tone-active-soft);
-}
-
 .ina-btn--ghost {
     background-color: transparent;
     color: var(--ina-on-primary);
-}
-
-.ina-btn--ghost:hover:not(:disabled) {
-    background-color: var(--ina-tone-hover);
 }
 
 .ina-btn--danger {
@@ -429,10 +496,6 @@ a {
     color: var(--ina-on-primary);
     flex-shrink: 0;
     transition: background-color 140ms ease, opacity 140ms ease;
-}
-
-.ina-icon-btn:hover:not(:disabled) {
-    background-color: var(--ina-tone-hover);
 }
 
 .ina-icon-btn--tonal {
@@ -786,13 +849,16 @@ a {
  * ========================================================= */
 .ina-screen-viewport {
     position: relative;
-    min-height: 100dvh;
-    overflow-x: hidden;
+    height: 100dvh;
+    overflow: hidden;
     background-color: var(--ina-tone-0);
 }
 
 .ina-screen {
-    min-height: 100dvh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     background-color: var(--ina-tone-0);
     transform-origin: center center;
     transition:
@@ -806,9 +872,7 @@ a {
     position: fixed;
     inset: 0;
     z-index: 50;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-    overscroll-behavior-y: contain;
+    overflow: hidden;
     transform: translate3d(100%, 0, 0);
 }
 
@@ -850,6 +914,10 @@ a {
 }
 
 /* アクセシビリティ: 最小（スクリーンのみフェード遷移） */
+[data-motion-effective="minimal"] .ina-screen {
+    transition-duration: 210ms;
+}
+
 [data-motion-effective="minimal"] .ina-screen.ina-screen--underneath,
 [data-motion-effective="minimal"] .ina-screen--overlay.is-active.ina-screen--underneath {
     transform: none;
@@ -900,10 +968,6 @@ a {
     font-weight: 700;
     text-align: left;
     transition: background-color 140ms ease;
-}
-
-.ina-dropdown__trigger:hover {
-    background-color: var(--ina-hover-tone);
 }
 
 .ina-dropdown__chevron {

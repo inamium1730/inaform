@@ -4,15 +4,24 @@
  */
 
 .app-shell {
-    min-height: 100dvh;
+    height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
 
+.app-scroll-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior-y: contain;
+}
+
 .app-header {
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 40;
+    flex-shrink: 0;
     background-color: var(--ina-header-bg);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
@@ -66,10 +75,6 @@
     font-size: var(--ina-text-xs);
     font-weight: 700;
     max-width: 190px;
-}
-
-.user-pill:hover {
-    background-color: var(--ina-tone-2);
 }
 
 .user-pill__avatar {
@@ -342,18 +347,9 @@
     transition: background-color 140ms ease, opacity 140ms ease, transform 120ms ease;
 }
 
-.template-card:hover {
-    background-color: var(--ina-control-tone);
-}
-
 .template-card--accent {
     background-color: var(--ina-secondary);
     color: var(--ina-on-secondary);
-}
-
-.template-card--accent:hover {
-    background-color: var(--ina-secondary);
-    opacity: 0.92;
 }
 
 .template-card__icon {
@@ -699,9 +695,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background-color: var(--ina-control-tone);
+    background-color: var(--ina-overlay-step);
     color: var(--ina-on-secondary);
-    transition: background-color 140ms ease, color 140ms ease;
 }
 
 .choice-indicator--radio {
@@ -733,12 +728,43 @@
     }
 }
 
-/* 設定画面レイアウト（PC: 左タブ + 右コンテンツ / スマホ: タブ選択 -> 別スクリーン） */
+/* 設定画面レイアウト（PC: 左タブ + 右コンテンツ独立スクロール / スマホ: タブ選択 -> 別スクリーン） */
 .settings-layout {
     display: grid;
     grid-template-columns: 228px minmax(0, 1fr);
     gap: var(--ina-s-3);
     align-items: start;
+}
+
+@media (min-width: 769px) {
+    .app-scroll-body:has(.settings-layout) {
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .app-scroll-body:has(.settings-layout) > .app-main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding-bottom: 0;
+    }
+
+    .settings-layout {
+        flex: 1;
+        min-height: 0;
+        align-items: stretch;
+    }
+
+    .settings-nav-pane,
+    .settings-detail-desktop {
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        padding-bottom: var(--ina-s-5p);
+    }
 }
 
 .settings-nav-chevron {
@@ -775,11 +801,7 @@
     border-radius: var(--ina-radius-lg);
     background-color: var(--ina-item-tone);
     color: var(--ina-on-primary);
-    transition: background-color 140ms ease, color 140ms ease, transform 120ms ease;
-}
-
-.theme-card:hover {
-    background-color: var(--ina-hover-tone);
+    transition: transform 120ms ease;
 }
 
 .theme-card--selected,
@@ -792,9 +814,16 @@
     width: 44px;
     height: 44px;
     border-radius: var(--ina-radius-pill);
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.theme-swatch__inner {
+    width: 27px;
+    height: 27px;
+    border-radius: var(--ina-radius-pill);
     flex-shrink: 0;
 }
 

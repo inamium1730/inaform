@@ -23,6 +23,7 @@ const SHELL_ASSETS = [
     "./js/lib/supabase.js",
     "./js/ui/icons.js",
     "./js/ui/dom.js",
+    "./js/ui/hover-ripple.js",
     "./js/ui/toast.js",
     "./js/ui/date-picker.js",
     "./js/ui/schedule-calendar.js",

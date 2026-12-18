@@ -40,7 +40,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
 
     const initialSnapshot = serializeEditableState(draft);
     const hasChanges = () => serializeEditableState(draft) !== initialSnapshot;
-    const scheduleAutosave = () => {};
+    const scheduleAutosave = () => { };
 
     const normalizeDraftForPublish = () => {
         const cleanedFields = (draft.fields ?? []).map((f) => {
@@ -92,10 +92,10 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                 ),
                 normalized.description
                     ? el(
-                          "p",
-                          { className: "muted-text", style: { margin: "6px 0 0", whiteSpace: "pre-wrap" } },
-                          normalized.description,
-                      )
+                        "p",
+                        { className: "muted-text", style: { margin: "6px 0 0", whiteSpace: "pre-wrap" } },
+                        normalized.description,
+                    )
                     : null,
                 el(
                     "div",
@@ -112,12 +112,12 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
             normalized.fields.length === 0
                 ? el("p", { className: "muted-text" }, "質問要素がありません。")
                 : createFormRenderer({
-                      fields: normalized.fields,
-                      submitLabel: "プレビュー送信テスト",
-                      onSubmit: () => {
-                          showToast("プレビューの入力チェックに合格しました。");
-                      },
-                  }),
+                    fields: normalized.fields,
+                    submitLabel: "プレビュー送信テスト",
+                    onSubmit: () => {
+                        showToast("プレビューの入力チェックに合格しました。");
+                    },
+                }),
         );
 
         const close = showModal({
@@ -634,7 +634,6 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
                         "div",
                         {},
                         el("div", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "700" } }, opt.label),
-                        el("div", { style: { fontSize: "11px", opacity: "0.78" } }, opt.description),
                     ),
                 );
             }),
@@ -775,7 +774,7 @@ export const renderBuilderView = ({ currentUser, initialDraft, onPublished, onCa
             onCancel();
             return;
         }
-        let closeConfirm = () => {};
+        let closeConfirm = () => { };
         closeConfirm = showModal({
             title: "未保存の内容があります",
             narrow: true,

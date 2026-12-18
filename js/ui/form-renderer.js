@@ -124,57 +124,16 @@ export const createFormRenderer = ({
         } else if (field.type === FIELD_TYPES.RADIO) {
             const current = answers[field.id] ?? { value: "", otherText: "" };
             answers[field.id] = current;
-            const groupContainer = el("div", { className: "stack-sm" });
+            const otherSlot = el("div");
+            const optionEntries = [];
 
-            const renderRadio = () => {
-                const items = (field.options ?? []).map((opt) => {
-                    const isSelected = current.value === opt;
-                    return el(
-                        "button",
-                        {
-                            type: "button",
-                            disabled: readOnly,
-                            className: `ina-group-item ina-group-item--interactive choice-item${isSelected ? " ina-group-item--selected" : ""}`,
-                            onClick: () => {
-                                current.value = opt;
-                                setFieldError(field.id, "");
-                                renderRadio();
-                            },
-                        },
-                        el(
-                            "span",
-                            { className: "choice-indicator choice-indicator--radio" },
-                            isSelected ? createIcon("check", 13) : null,
-                        ),
-                        el("span", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "600" } }, opt),
-                    );
-                });
-
-                if (field.allowOther) {
-                    const isOther = current.value === "__other__";
-                    items.push(
-                        el(
-                            "button",
-                            {
-                                type: "button",
-                                disabled: readOnly,
-                                className: `ina-group-item ina-group-item--interactive choice-item${isOther ? " ina-group-item--selected" : ""}`,
-                                onClick: () => {
-                                    current.value = "__other__";
-                                    setFieldError(field.id, "");
-                                    renderRadio();
-                                },
-                            },
-                            el(
-                                "span",
-                                { className: "choice-indicator choice-indicator--radio" },
-                                isOther ? createIcon("check", 13) : null,
-                            ),
-                            el("span", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "600" } }, "その他"),
-                        ),
-                    );
+            const syncRadioState = () => {
+                for (const entry of optionEntries) {
+                    const isSelected = current.value === entry.value;
+                    entry.btn.classList.toggle("ina-group-item--selected", isSelected);
+                    entry.btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+                    mountContent(entry.indicator, isSelected ? createIcon("check", 13) : null);
                 }
-
                 const otherInput =
                     field.allowOther && current.value === "__other__"
                         ? el("input", {
@@ -190,20 +149,45 @@ export const createFormRenderer = ({
                               },
                           })
                         : null;
-
-                mountContent(
-                    groupContainer,
-                    el("div", { className: "ina-group ina-group--vertical" }, ...items),
-                    otherInput,
-                );
+                mountContent(otherSlot, otherInput);
             };
-            renderRadio();
-            controlNode = groupContainer;
+
+            const allOptions = [
+                ...(field.options ?? []).map((opt) => ({ value: opt, label: opt })),
+                ...(field.allowOther ? [{ value: "__other__", label: "その他" }] : []),
+            ];
+
+            for (const opt of allOptions) {
+                const indicator = el("span", { className: "choice-indicator choice-indicator--radio" });
+                const btn = el(
+                    "button",
+                    {
+                        type: "button",
+                        role: "radio",
+                        disabled: readOnly,
+                        className: "ina-group-item ina-group-item--interactive choice-item",
+                        onClick: () => {
+                            current.value = opt.value;
+                            setFieldError(field.id, "");
+                            syncRadioState();
+                        },
+                    },
+                    indicator,
+                    el("span", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "600" } }, opt.label),
+                );
+                optionEntries.push({ value: opt.value, btn, indicator });
+            }
+
+            syncRadioState();
+            controlNode = el(
+                "div",
+                { className: "stack-sm" },
+                el("div", { className: "ina-group ina-group--vertical", role: "radiogroup" }, ...optionEntries.map((e) => e.btn)),
+                otherSlot,
+            );
         } else if (field.type === FIELD_TYPES.CHECKBOX) {
             const current = Array.isArray(answers[field.id]) ? [...answers[field.id]] : [];
             answers[field.id] = current;
-            const boxContainer = el("div", { className: "stack-sm" });
-
             const limitHintParts = [];
             if (typeof field.minSelect === "number") {
                 limitHintParts.push(`最小 ${field.minSelect}個`);
@@ -212,50 +196,57 @@ export const createFormRenderer = ({
                 limitHintParts.push(`最大 ${field.maxSelect}個`);
             }
 
-            const renderCheckboxes = () => {
-                const selectedSet = new Set(answers[field.id]);
-                const items = (field.options ?? []).map((opt) => {
-                    const isSelected = selectedSet.has(opt);
-                    return el(
-                        "button",
-                        {
-                            type: "button",
-                            disabled: readOnly,
-                            className: `ina-group-item ina-group-item--interactive choice-item${isSelected ? " ina-group-item--selected" : ""}`,
-                            onClick: () => {
-                                if (selectedSet.has(opt)) {
-                                    selectedSet.delete(opt);
-                                } else {
-                                    if (typeof field.maxSelect === "number" && selectedSet.size >= field.maxSelect) {
-                                        showToast(`最大${field.maxSelect}個まで選択できます。`, "warning");
-                                        return;
-                                    }
-                                    selectedSet.add(opt);
-                                }
-                                answers[field.id] = Array.from(selectedSet);
-                                setFieldError(field.id, "");
-                                renderCheckboxes();
-                            },
-                        },
-                        el(
-                            "span",
-                            { className: "choice-indicator choice-indicator--checkbox" },
-                            isSelected ? createIcon("check", 13) : null,
-                        ),
-                        el("span", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "600" } }, opt),
-                    );
-                });
+            const selectedSet = new Set(answers[field.id]);
+            const optionEntries = [];
 
-                mountContent(
-                    boxContainer,
-                    limitHintParts.length > 0
-                        ? el("span", { className: "muted-text" }, limitHintParts.join(" / "))
-                        : null,
-                    el("div", { className: "ina-group ina-group--vertical" }, ...items),
-                );
+            const syncCheckboxState = () => {
+                for (const entry of optionEntries) {
+                    const isSelected = selectedSet.has(entry.value);
+                    entry.btn.classList.toggle("ina-group-item--selected", isSelected);
+                    entry.btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+                    mountContent(entry.indicator, isSelected ? createIcon("check", 13) : null);
+                }
             };
-            renderCheckboxes();
-            controlNode = boxContainer;
+
+            for (const opt of field.options ?? []) {
+                const indicator = el("span", { className: "choice-indicator choice-indicator--checkbox" });
+                const btn = el(
+                    "button",
+                    {
+                        type: "button",
+                        role: "checkbox",
+                        disabled: readOnly,
+                        className: "ina-group-item ina-group-item--interactive choice-item",
+                        onClick: () => {
+                            if (selectedSet.has(opt)) {
+                                selectedSet.delete(opt);
+                            } else {
+                                if (typeof field.maxSelect === "number" && selectedSet.size >= field.maxSelect) {
+                                    showToast(`最大${field.maxSelect}個まで選択できます。`, "warning");
+                                    return;
+                                }
+                                selectedSet.add(opt);
+                            }
+                            answers[field.id] = Array.from(selectedSet);
+                            setFieldError(field.id, "");
+                            syncCheckboxState();
+                        },
+                    },
+                    indicator,
+                    el("span", { style: { fontSize: "var(--ina-text-sm)", fontWeight: "600" } }, opt),
+                );
+                optionEntries.push({ value: opt, btn, indicator });
+            }
+
+            syncCheckboxState();
+            controlNode = el(
+                "div",
+                { className: "stack-sm" },
+                limitHintParts.length > 0
+                    ? el("span", { className: "muted-text" }, limitHintParts.join(" / "))
+                    : null,
+                el("div", { className: "ina-group ina-group--vertical" }, ...optionEntries.map((e) => e.btn)),
+            );
         } else if (field.type === FIELD_TYPES.SELECT) {
             const current = typeof answers[field.id] === "string" ? answers[field.id] : "";
             answers[field.id] = current;

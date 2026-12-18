@@ -27,6 +27,7 @@ import {
     syncCurrentUserProfile,
 } from "./lib/supabase.js";
 import { el, mountContent, showModal } from "./ui/dom.js";
+import { initHoverRipple } from "./ui/hover-ripple.js";
 import { createIcon } from "./ui/icons.js";
 import { showToast } from "./ui/toast.js";
 import { renderAnswerView } from "./views/answer-view.js";
@@ -48,14 +49,16 @@ const appState = {
 };
 
 const appRoot = document.getElementById("app");
-const headerSlot = el("div");
-const tabsSlot = el("div");
+const headerSlot = el("div", { style: { flexShrink: "0" } });
+const tabsSlot = el("div", { style: { flexShrink: "0" } });
 const mainSlot = el("main", { className: "app-main" });
-const rootScreenEl = el("div", { className: "ina-screen" }, el("div", { className: "app-shell" }, headerSlot, tabsSlot, mainSlot));
+const rootScrollBody = el("div", { className: "app-scroll-body" }, mainSlot);
+const rootScreenEl = el("div", { className: "ina-screen" }, el("div", { className: "app-shell" }, headerSlot, tabsSlot, rootScrollBody));
 const screenStackEl = el("div", { className: "ina-screen-viewport" }, rootScreenEl);
 let shellMounted = false;
 let popoverCloseTimer = null;
-const screenStack = []; // { element: HTMLElement, onBeforeClose?: () => void }
+const screenStack = []; // { element: HTMLElement, onBack?: () => void, depth: number }
+let suppressPopstateCount = 0;
 
 const ensureShellMounted = () => {
     if (!appRoot || shellMounted) {
@@ -131,11 +134,11 @@ const getTopScreenBehind = () => {
     return screenStack[screenStack.length - 1].element;
 };
 
-const popScreen = (onClosed) => {
+const popScreenVisualOnly = (onClosed) => {
     const entry = screenStack.pop();
     if (!entry) {
         onClosed?.();
-        return;
+        return null;
     }
     const underlyingEl = getTopScreenBehind();
     underlyingEl.classList.remove("ina-screen--underneath");
@@ -161,6 +164,15 @@ const popScreen = (onClosed) => {
         { once: true },
     );
     window.setTimeout(finish, 380);
+    return entry;
+};
+
+const popScreen = (onClosed) => {
+    const entry = popScreenVisualOnly(onClosed);
+    if (entry && window.history.state?.inaScreenDepth === entry.depth) {
+        suppressPopstateCount += 1;
+        window.history.back();
+    }
 };
 
 const clearAllOverlayScreens = () => {
@@ -169,12 +181,18 @@ const clearAllOverlayScreens = () => {
         entry?.element.remove();
     }
     rootScreenEl.classList.remove("ina-screen--underneath");
+    if (window.history.state?.inaScreenDepth) {
+        window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
 };
 
 const pushScreen = ({ title, content, onBack }) => {
     ensureShellMounted();
     const underlyingEl = getTopScreenBehind();
+    const depth = screenStack.length + 1;
     const zIndex = 50 + screenStack.length;
+
+    window.history.pushState({ inaScreenDepth: depth }, "", window.location.href);
 
     const screenHeader = el(
         "header",
@@ -209,10 +227,15 @@ const pushScreen = ({ title, content, onBack }) => {
     const overlayEl = el(
         "div",
         { className: "ina-screen ina-screen--overlay", style: { zIndex: String(zIndex) } },
-        el("div", { className: "app-shell" }, screenHeader, el("main", { className: "app-main" }, content)),
+        el(
+            "div",
+            { className: "app-shell" },
+            screenHeader,
+            el("div", { className: "app-scroll-body" }, el("main", { className: "app-main" }, content)),
+        ),
     );
 
-    screenStack.push({ element: overlayEl });
+    screenStack.push({ element: overlayEl, onBack, depth });
     screenStackEl.appendChild(overlayEl);
 
     void overlayEl.offsetWidth;
@@ -405,9 +428,6 @@ const openSettingsModal = (initialTab = "account") => {
                             style: {
                                 width: "44px",
                                 height: "44px",
-                                borderRadius: "var(--ina-radius-pill)",
-                                backgroundColor: isSelected ? "var(--ina-on-secondary)" : "var(--ina-control-tone)",
-                                color: isSelected ? "var(--ina-secondary)" : "var(--ina-on-primary)",
                                 display: "inline-flex",
                                 alignItems: "center",
                                 justifyContent: "center",
@@ -437,9 +457,15 @@ const openSettingsModal = (initialTab = "account") => {
                     },
                     el(
                         "span",
-                        { className: "theme-swatch", "aria-hidden": "true" },
-                        el("span", { style: { backgroundColor: variant.primary } }),
-                        el("span", { style: { backgroundColor: variant.secondary } }),
+                        {
+                            className: "theme-swatch",
+                            "aria-hidden": "true",
+                            style: { backgroundColor: variant.primary },
+                        },
+                        el("span", {
+                            className: "theme-swatch__inner",
+                            style: { backgroundColor: variant.secondary },
+                        }),
                     ),
                     el("span", { className: "theme-card__name" }, variant.name),
                 );
@@ -615,7 +641,6 @@ const openSettingsModal = (initialTab = "account") => {
             { className: "ina-container stack-sm" },
             el("div", { style: { fontWeight: "700", fontSize: "var(--ina-text-xs)" } }, "アニメーション効果"),
             dropdownWrap,
-            descEl,
         );
     };
 
@@ -625,7 +650,7 @@ const openSettingsModal = (initialTab = "account") => {
         window.matchMedia("(max-width: 768px)").matches;
 
     let activeSettingsTab = initialTab;
-    const navSlot = el("div");
+    const navSlot = el("div", { className: "settings-nav-pane" });
     const detailSlot = el("div", { className: "settings-detail-desktop" });
     const layoutEl = el("div", { className: "settings-layout" }, navSlot, detailSlot);
 
@@ -855,7 +880,6 @@ const renderTopTabs = () => {
                     className: `ina-group-item ina-group-item--interactive app-tab${appState.route.name === "home" ? " app-tab--active" : ""}`,
                     onClick: () => navigate({ name: "home" }),
                 },
-                createIcon("home", 16),
                 el("span", {}, "ホーム"),
             ),
             el(
@@ -867,8 +891,7 @@ const renderTopTabs = () => {
                     className: `ina-group-item ina-group-item--interactive app-tab${appState.route.name === "forms" ? " app-tab--active" : ""}`,
                     onClick: () => navigate({ name: "forms" }),
                 },
-                createIcon("list", 16),
-                el("span", {}, "フォーム"),
+                el("span", {}, "作成したフォーム"),
             ),
         ),
     );
@@ -975,11 +998,26 @@ window.addEventListener("click", () => {
 });
 
 window.addEventListener("popstate", () => {
+    if (suppressPopstateCount > 0) {
+        suppressPopstateCount -= 1;
+        return;
+    }
+    if (screenStack.length > 0) {
+        const topEntry = screenStack[screenStack.length - 1];
+        if (topEntry.onBack) {
+            window.history.pushState({ inaScreenDepth: topEntry.depth }, "", window.location.href);
+            topEntry.onBack();
+        } else {
+            popScreenVisualOnly();
+        }
+        return;
+    }
     appState.route = parseRouteFromUrl();
     renderApp();
 });
 
 const bootstrap = async () => {
+    initHoverRipple();
     applyAndStoreTheme(appState.mood, appState.theme);
     setStoredMotionMode(appState.motionMode);
     if (typeof window.matchMedia === "function") {
